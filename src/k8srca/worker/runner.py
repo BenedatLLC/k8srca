@@ -31,6 +31,7 @@ from ..config import Config
 from ..mcp_client import connect_all
 from ..evidence import EvidenceRecord
 from ..tools import manifest_hash, declarations, wrap_mcp_tool
+from .sleep_guard import guard_sleep
 
 log = logging.getLogger("k8srca.worker")
 
@@ -181,7 +182,8 @@ async def build_tools(cfg: Config, *, host_side: bool, expected_manifests: dict[
             # each saving its results to the session's evidence record.
             record = session_record(env)
             facts = session_facts(env) if cfg.facts.enabled and record is not None else None
-            return [*beta_agent_toolset_20260401(env),
+            # bash refuses a long sleep: all threads share one serial queue (#17).
+            return [*guard_sleep(beta_agent_toolset_20260401(env)),
                     *(wrap_mcp_tool(tool, srv.session, prefix=srv.spec.prefix, record=record,
                                     facts=facts)
                       for srv in servers for tool in srv.tools)]
