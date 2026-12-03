@@ -704,7 +704,7 @@ memory_limit_plausibly_reached[C]
         st = {"a": Q.Standing("moderate", 2), "b": Q.Standing("moderate", 2),
               "c": Q.Standing("weak", 1)}
         lines, leads = Q.ranking(K, {"x": ["a", "b", "c"]}, st, {"k8stools"})
-        assert leads == set() and "no leading cause -- a, b tie at moderate" in lines[0]
+        assert not leads and "no leading cause -- a, b tie at moderate" in lines[0]
 
     def test_a_sub_cause_lifts_its_claim_to_its_grade(self, tmp_path):
         """With only the two facts that support memory-limit-too-low, oom-kill
