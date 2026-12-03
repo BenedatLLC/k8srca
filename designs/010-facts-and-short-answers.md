@@ -20,7 +20,7 @@ replaces:
   - 007 §6.1 completeness check and model reviewer
   - "008 §3.1 answer, §6.2 rubric as main grade, §7 reviewer"
 related: ["001", "002", "004", "007", "008", "012"]
-last_updated: 2026-11-26
+last_updated: 2026-12-02
 ---
 
 # 010 — Facts in code, short answers, checklist grading
@@ -391,7 +391,9 @@ not) and the length check run. Asking such a reply to cite made the agent invent
 the turn trying to record a fact ([#49](https://github.com/BenedatLLC/k8srca/issues/49)). The
 record holds every turn's facts, so a follow-up in a session that has any is checked in full, even
 one that only restates the earlier answer; so is a reply whose record holds only facts unrelated
-to it, which the agent may then cite for a claim they do not support (open on #49).
+to it. The agent may then cite one for a claim it does not support, or write a marker that does
+not match the marker pattern, such as `[F1: the namespace listing]`, which no check and no
+rendering sees ([#57](https://github.com/BenedatLLC/k8srca/issues/57)).
 
 If any check fails, the host sends the failures back to the session as one revision turn (a
 further user message asking for the last reply again, revised for these findings; "the complete
