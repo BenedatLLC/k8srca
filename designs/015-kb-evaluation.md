@@ -21,7 +21,7 @@ not_built:
 waits_on: ["#23", "a capture check through SREGym's view proxy"]
 replaces: []
 related: ["007", "011", "014"]
-last_updated: 2026-11-15
+last_updated: 2026-12-02
 ---
 
 # 015 — Is the knowledge base helping? Evaluating it, then improving it
@@ -313,7 +313,7 @@ with one live run at a milestone as a guard against regression, not as a way to 
 | Document or component | Change |
 | --- | --- |
 | The KB's content and [`kb_query.py`](../skills/k8s-rca/kb_query.py) | The improvements of §3.4 that pass offline, and only after design 014's comparison. None made yet |
-| `open`'s printed `most likely:` line | Found wrong in 4 of 12 cases by step 2a ([#18](https://github.com/BenedatLLC/k8srca/issues/18)). Fixed under design 014's step 2b, in the tagged release both of 014's arms run on, not by this design. It is a display fix found on the scenario corpus, not a KB change |
+| `open`'s printed `most likely:` line | Found wrong in 4 of 12 cases by step 2a ([#18](https://github.com/BenedatLLC/k8srca/issues/18)), and fixed under design 014's step 2b, not by this design: `open` now prints the leader of the symptom's own candidates, and `measure_2a.py` shows it equal to the computed leader in 12 of 12. It is a display fix found on the scenario corpus, not a KB change |
 | [007](007-knowledge-representation.md) knowledge representation | Supplies the KB's format, `kb mine`, and the requirement of a scenario per family that capturing the SREGym faults is meant to meet. Mining (§3.4, item 5) adds families 007 left unmined |
 | [011](011-decision-models.md) decision models | Row 4 (symptom matching) is an alternative to search aliases (§4.1). 011 otherwise uses decision models for text-read facts and for deciding whether collected facts are enough to answer from. 011 takes up this design's results: [011's plan, step 2](../plans/011-decision-models.md#what-text-read-facts-change-in-the-ranking) uses `measure_2a.py` as its offline check for text-read facts and scores the computed leader rather than the printed line (#18); its step 1 runs the answer writer with and without `open`'s output, which bears on this design's question; [011 §2.1](011-decision-models.md#21-uses-beyond-the-first-pass) row 4 waits until the search aliases have been scored on the same queries, and notes the coverage limit |
 | [013](013-what-changed.md) what changed | None. 013 is on hold and independent |
