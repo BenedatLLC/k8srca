@@ -167,7 +167,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | **Orchestrator** (`k8srca slack run`, [src/k8srca/slack/](../src/k8srca/slack/)) | Host, long-lived | A Slack Bolt app in Socket Mode. Maps each Slack thread to a session, creates sessions, streams their events, shows progress, checks the answer and posts it. | Anthropic API key, Slack tokens |
 | **Poller** (`k8srca poller`, [worker/poller.py](../src/k8srca/worker/poller.py)) | Host, long-lived | Claims work items from the platform with the SDK's work loop and runs [`docker/spawn.sh`](../docker/spawn.sh) for each, up to 4 at once (`max_concurrent`), so one session's idle container does not delay another session. Ignores a work item it is already running (the platform can hand the same item out twice when it reclaims one). Passes each agent's tool-manifest hash and the expected skill names to the sandbox (§4.3). | Environment key |
-| **Sandbox** ([worker/entrypoint.py](../src/k8srca/worker/entrypoint.py)) | Container, one per work item | The SDK's `EnvironmentWorker` with the built-in tools (`bash`, `read`, `grep`, `glob`) plus every wrapped MCP tool; `bash` refuses a `sleep` over 5 s (§9.2). Serves every agent thread in the session. Exits when the work item ends. | None |
+| **Sandbox** ([worker/entrypoint.py](../src/k8srca/worker/entrypoint.py)) | Container, one per work item | The SDK's `EnvironmentWorker` with the built-in tools (`bash`, `read`, `grep`, `glob`) plus every wrapped MCP tool; `bash` refuses `sleep` commands totalling over 5 s, or sleeping in a loop (§9.2). Serves every agent thread in the session. Exits when the work item ends. | None |
 | **k8stools** ([BenedatLLC/k8stools](https://github.com/BenedatLLC/k8stools)) | Container, long-lived | The read-only Kubernetes MCP server, over streamable HTTP on port 8000. | The read-only kubeconfig; nothing else has it |
 | **promtools** ([packages/promtools](../packages/promtools)) | Container, when enabled | A read-only Prometheus MCP server of our own ([design 009](009-metrics.md)). Off in the production config; the scenario runner starts it for scenarios that include metrics. | None beyond Prometheus' address |
 
@@ -1184,8 +1184,12 @@ session the coordinator ignored the prompt and slept eight times; the specialist
 against a median of 73 s, and the session ran past the benchmark's 600 s limit
 ([#17](https://github.com/BenedatLLC/k8srca/issues/17)). That happened once in 31 delegated
 sessions, too rarely for a run to show whether another prompt line helps, so the sandbox's `bash`
-refuses any command whose sleeps add up to more than 5 s, with a message telling the agent to end
-its turn ([src/k8srca/worker/sleep_guard.py](../src/k8srca/worker/sleep_guard.py), tested by
+refuses a command whose `sleep` commands add up to more than 5 s, or that sleeps in a loop, with a
+message telling the agent to end its turn. The command is read as the shell reads it, so a `sleep`
+behind `if`, `while`, `timeout`, `nohup` or a path counts, and one in quotes, a comment, a heredoc's
+body or the background does not. Only the `sleep` command is guarded: a wait inside another
+program, such as `python -c "time.sleep(60)"` or `read -t 60`, is not
+([src/k8srca/worker/sleep_guard.py](../src/k8srca/worker/sleep_guard.py), tested by
 `tests/test_sleep_guard.py`). It applies to every agent, because the tools are one union shared by
 all threads and a call does not say which agent made it.
 
@@ -1228,7 +1232,8 @@ k8srca/
 │   ├── worker/
 │   │   ├── poller.py               # host poller: claim, spawn one sandbox per work item (§3.1)
 │   │   ├── entrypoint.py           # sandbox container entrypoint
-│   │   └── runner.py               # serves a work item with the union of wrapped tools (§4.2)
+│   │   ├── runner.py               # serves a work item with the union of wrapped tools (§4.2)
+│   │   └── sleep_guard.py          # bash refuses a long or polling `sleep` (§9.2)
 │   └── slack/
 │       ├── app.py                  # Bolt app, Socket Mode, mentions and DMs
 │       ├── sessions.py             # Slack thread <-> session map (SQLite)
