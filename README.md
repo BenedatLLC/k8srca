@@ -452,7 +452,8 @@ states its hypothesis and budget first, and the conditions that stop work for a 
 
 ### Testing
 
-`uv run pytest` is hermetic and needs nothing. Two suites are opt-in because they are not:
+`uv run pytest` is hermetic and needs nothing. Two suites are opt-in because they are not, and
+one test because it needs Docker:
 
 ```bash
 # against a live MCP server
@@ -461,6 +462,10 @@ K8SRCA_TEST_MCP_URL=http://127.0.0.1:8009/mcp uv run pytest tests/test_live_mcp.
 # end to end: real sessions, real containers, real money
 # needs `k8srca up`, `k8srca sync`, and `k8srca poller` running
 K8SRCA_TEST_LIVE=1 uv run pytest tests/test_e2e_slack.py -v -s
+
+# a real Prometheus container serving a block built from a metrics capture
+# needs Docker only; no cluster or credentials
+K8SRCA_TEST_DOCKER=1 uv run pytest tests/test_scenario_metrics.py -k real_prometheus -v
 ```
 
 Concurrency is the part of this system that has broken most often (the poller handling container

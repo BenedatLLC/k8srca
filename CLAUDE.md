@@ -190,6 +190,16 @@ sessions against a real cluster and costs real money:
 K8SRCA_TEST_LIVE=1 uv run pytest tests/test_e2e_slack.py -v -s
 ```
 
+One test needs Docker but no cluster or credentials, and is skipped unless
+`K8SRCA_TEST_DOCKER=1` is set:
+`tests/test_scenario_metrics.py::test_a_tiny_capture_replays_through_a_real_prometheus`
+builds a Prometheus block from a small metrics capture and serves it from a
+real Prometheus container (on `127.0.0.1:19090`, removed afterwards):
+
+```bash
+K8SRCA_TEST_DOCKER=1 uv run pytest tests/test_scenario_metrics.py -k real_prometheus -v
+```
+
 If a test fails because of your change, fix the code, not the test, unless
 the test itself is wrong. That applies most to the concurrency tests
 (`tests/test_poller_concurrency.py`,

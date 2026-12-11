@@ -82,8 +82,11 @@ uv run pytest                 # hermetic: no credentials, cluster or network
   scenario was re-recorded since you fetched it, the fetch fails and names the stale files;
   `uv run k8srca scenario fetch --replace` fetches the pinned ones over them.
 - Two suites are opt-in because they are not hermetic: `tests/test_live_mcp.py` against a running
-  MCP server, and `tests/test_e2e_slack.py`, which runs real sessions and costs money. The
-  README's [Testing](../README.md#testing) section has the commands.
+  MCP server, and `tests/test_e2e_slack.py`, which runs real sessions and costs money. One more
+  test is opt-in because it needs Docker, though no cluster or credentials:
+  `test_a_tiny_capture_replays_through_a_real_prometheus` in `tests/test_scenario_metrics.py`
+  serves a block built from a metrics capture from a real Prometheus container (set
+  `K8SRCA_TEST_DOCKER=1`). The README's [Testing](../README.md#testing) section has the commands.
 - Concurrency has broken more often than anything else here, and a single-threaded test does not
   show it. `tests/test_poller_concurrency.py`, `tests/test_orchestrator.py::TestConcurrentThreads`
   and `TestEventDedup::test_exactly_one_racing_caller_wins` each fail if their fix is reverted.
