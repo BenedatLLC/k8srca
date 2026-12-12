@@ -76,6 +76,28 @@ class TestScrubEnvironment:
         assert {"ANTHROPIC_API_KEY", "ANTHROPIC_ENVIRONMENT_KEY",
                 "SLACK_BOT_USER_OAUTH_TOKEN", "SLACK_SOCKET_MODE_TOKEN"} <= removed
 
+    def test_removes_both_environment_keys(self, monkeypatch):
+        """The test key was missing from SCRUB before issue #61: worker bash could read it."""
+        from k8srca.settings import scrub_environment
+
+        names = ("ANTHROPIC_PROD_ENVIRONMENT_KEY", "ANTHROPIC_TEST_ENVIRONMENT_KEY")
+        for name in names:
+            monkeypatch.setenv(name, "sk-ant-oat01-x")
+        assert set(names) <= set(scrub_environment())
+
+    def test_every_secret_in_env_example_is_scrubbed(self):
+        """A secret added to or renamed in .env.example must reach SCRUB too."""
+        from pathlib import Path
+
+        from k8srca.environments import dotenv_names
+        from k8srca.settings import SCRUB
+
+        example = Path(__file__).resolve().parents[1] / ".env.example"
+        secrets = {n for n in dotenv_names(example)
+                   if n.endswith(("_KEY", "_TOKEN", "_SECRET"))}
+        assert secrets, "found no secrets in .env.example: has it moved?"
+        assert secrets - set(SCRUB) == set()
+
     def test_keeps_non_secrets(self, monkeypatch):
         import os
 

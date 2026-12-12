@@ -19,7 +19,7 @@ one holds everything:
 | Process | Holds | Does |
 | --- | --- | --- |
 | **k8stools** (container) | the kubeconfig — **and nothing else does** | Reads the cluster; exposes ~19 read-only tools over MCP |
-| **poller** | the environment key | Claims work items; starts one sandbox container per work item |
+| **poller** | the environment key of the environment it serves | Claims work items; starts one sandbox container per work item |
 | **sandbox** (container, ephemeral) | a per-session secret | Runs the agent's tools, including its `bash` |
 | **orchestrator** | the API key and Slack tokens | Drives Slack threads and Managed Agents sessions; checks each answer and adds its Evidence notes before posting |
 | **promtools** (container, optional) | nothing: Prometheus needs no cluster credential | Read-only Prometheus queries and reports over MCP. Off by default (§8, `metrics`) |
@@ -124,20 +124,47 @@ startup — it fails as `forbidden` partway through an investigation.
 cp .env.example .env
 ```
 
-Set `ANTHROPIC_API_KEY`. Then provision the control plane:
+Set `ANTHROPIC_API_KEY`. Then create two self-hosted environments in the
+Anthropic Console (**Environments**): one for production and one for test runs
+(the scenario suite, the hold-out kit and the end-to-end test). For each, open
+its page, **Generate environment key**, and put the ID and the
+`sk-ant-oat01-…` key in `.env` side by side:
+
+```bash
+ANTHROPIC_PROD_ENVIRONMENT_ID=env_…
+ANTHROPIC_PROD_ENVIRONMENT_KEY=sk-ant-oat01-…
+ANTHROPIC_TEST_ENVIRONMENT_ID=env_…
+ANTHROPIC_TEST_ENVIRONMENT_KEY=sk-ant-oat01-…
+```
+
+A key can claim work for one environment and nothing else, which is why the
+poller may hold it and the orchestrator may not, and why each key is kept next
+to its environment's ID. Nothing in k8srca creates an environment: a command
+that needs an ID or a key it cannot find stops and says which one
+([#61](https://github.com/BenedatLLC/k8srca/issues/61)). The test environment
+must be a separate one, so the production poller cannot claim test sessions
+and answer them from the live cluster.
+
+Then provision the control plane:
 
 ```bash
 uv run k8srca sync --dry-run     # resolve tool routing, write nothing
-uv run k8srca sync               # create environment + agents + skills
+uv run k8srca sync               # agents + skills, in the production environment
 ```
 
-`sync` prints the environment id and tells you the remaining step: open that
-environment in the Anthropic console, **Generate environment key**, and put the
-`sk-ant-oat01-…` value in `.env` as `ANTHROPIC_ENVIRONMENT_KEY`.
+`sync` checks that the production environment exists and is self-hosted, and
+says whether `ANTHROPIC_PROD_ENVIRONMENT_KEY` is set. Whether the key belongs to
+that environment shows only when the poller starts: if the API refuses it, the
+poller exits naming the key and the environment.
 
-That is a second, narrower credential. It can claim work for one environment
-and nothing else, which is why the poller may hold it and the orchestrator may
-not.
+**Upgrading an older `.env`.** Before issue #61, the production key was
+`ANTHROPIC_ENVIRONMENT_KEY`, the test ID was `K8SRCA_SCENARIO_ENVIRONMENT_ID`,
+and the production ID lived only in `.k8srca/state.json`. Commands stop on the
+old names. `uv run k8srca env migrate` shows the change and
+`uv run k8srca env migrate --write` makes it, saving `.env.bak` first. It
+proposes the production ID from `state.json` and asks you to confirm it, since
+the environment the last sync used is not always the one the key was
+generated for; pass `--prod-environment-id` to choose another.
 
 `sync` is idempotent. Run it after any change to prompts, skills, or tool
 routing; it updates agents in place, producing a new version. Sessions pin
@@ -213,6 +240,7 @@ Two processes make a mention do something:
 `k8srca status` answers this directly:
 
 ```
+ok    environment            production env_…, as last synced
 ok    docker network         k8srca-net gateway=172.20.0.1
 ok    k8stools               running
 ok    tool execution         poller (containerised)
@@ -293,7 +321,10 @@ is silently ignored, so it must live here.
 | Variable | Held by | Notes |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | orchestrator | Org-scoped. **Never on the poller host**, where agent-authored bash could read it |
-| `ANTHROPIC_ENVIRONMENT_KEY` | poller, sandbox | Scoped to one environment's work queue |
+| `ANTHROPIC_PROD_ENVIRONMENT_ID` | `sync`, poller, orchestrator, `status` | The production environment, created in the Console |
+| `ANTHROPIC_PROD_ENVIRONMENT_KEY` | poller, which hands it to each sandbox | Scoped to that environment's work queue |
+| `ANTHROPIC_TEST_ENVIRONMENT_ID` | `scenario run`, `holdout …`, the end-to-end test | A second environment, never production's |
+| `ANTHROPIC_TEST_ENVIRONMENT_KEY` | the pollers those start | Scoped to the test environment's work queue |
 | `SLACK_BOT_USER_OAUTH_TOKEN` | orchestrator | `xoxb-…` |
 | `SLACK_SOCKET_MODE_TOKEN` | orchestrator | `xapp-1-…`, scope `connections:write` |
 | `SLACK_ALLOWED_CHANNELS` | orchestrator | Comma-separated. Empty = anywhere it is invited. DMs are always answered |
@@ -322,6 +353,7 @@ uv run k8srca slack check         # Slack can send AND receive
 uv run k8srca status              # everything is running, mentions answered
 uv run k8srca down                # stop what `up` started
 uv run k8srca session "list unhealthy pods in default"   # end to end
+uv run k8srca check prod          # a question and a follow-up through the orchestrator (~1 session)
 ```
 
 Worth running the whole list after a reboot or a Docker restart. The egress

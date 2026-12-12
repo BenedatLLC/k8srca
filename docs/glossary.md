@@ -24,6 +24,18 @@ that defines the term in full.
   We need it because the cluster is usually not reachable from the internet.
   [001 §2](../designs/001-architecture.md#2-platform-facts-that-shape-the-design).
 
+**Environment key**
+: The credential a poller uses to claim work items from one environment, and that it hands to
+  each sandbox. It is valid for that environment only, so `.env` holds each environment's ID and
+  key side by side.
+
+**Production and test environments**
+: The two self-hosted environments k8srca uses, each created by hand in the Anthropic Console
+  and named in `.env`: production (`ANTHROPIC_PROD_ENVIRONMENT_ID` and `_KEY`), served by the
+  production poller for Slack, and test (`ANTHROPIC_TEST_ENVIRONMENT_ID` and `_KEY`), used by
+  the scenario suite, the hold-out kit and the end-to-end test. Nothing in k8srca creates one
+  ([#61](https://github.com/BenedatLLC/k8srca/issues/61)).
+
 **Work item**
 : The platform's unit of work for a self-hosted environment. One work item covers one
   continuous active period of a session: it can span several turns, and ends when the session
@@ -49,7 +61,8 @@ that defines the term in full.
 
 **Poller**
 : `k8srca poller`, the host process that claims work items from the platform and starts a
-  sandbox container for each one. Holds only the environment key, never the API key.
+  sandbox container for each one. Holds only the environment key of the environment it serves
+  (`--environment prod` or `test`), never the API key.
 
 **Sandbox**
 : The Docker container that serves one work item. It runs the worker and any shell commands

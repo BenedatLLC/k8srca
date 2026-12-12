@@ -5,7 +5,9 @@ describes *what the agents are*; this is credentials and per-host paths, and is
 never committed. Credential custody follows design 001 §8:
 
     ANTHROPIC_API_KEY      orchestrator only  (never on the poller host)
-    ANTHROPIC_ENVIRONMENT_KEY  poller + sandbox only
+    ANTHROPIC_PROD_ENVIRONMENT_KEY / ANTHROPIC_TEST_ENVIRONMENT_KEY
+                           poller only; the sandbox gets the one it serves
+                           as ANTHROPIC_ENVIRONMENT_KEY (environments.py)
     Slack tokens           orchestrator only  (never in the sandbox)
 """
 
@@ -103,7 +105,9 @@ SCRUB = (
     "K8SRCA_KUBECONFIG",
     "ANTHROPIC_API_KEY",        # org-scoped; the worker needs only the environment key
     "ANTHROPIC_AUTH_TOKEN",
-    "ANTHROPIC_ENVIRONMENT_KEY",
+    "ANTHROPIC_ENVIRONMENT_KEY",          # the name the sandbox reads its key from
+    "ANTHROPIC_PROD_ENVIRONMENT_KEY",     # the .env names (environments.py)
+    "ANTHROPIC_TEST_ENVIRONMENT_KEY",
     "SLACK_BOT_USER_OAUTH_TOKEN",
     "SLACK_SOCKET_MODE_TOKEN",
     "SLACK_SIGNING_SECRET",

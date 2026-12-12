@@ -30,12 +30,16 @@ systemctl --user --no-pager status k8srca-up | head -5
 # Enabled only when the credentials they need are present: a unit that fails on
 # every start is worse than one that was never installed, because it buries the
 # reason in a restart loop.
-if grep -qE '^ANTHROPIC_ENVIRONMENT_KEY=.+' "$HERE/.env" 2>/dev/null; then
+# The poller serves the production pair (issue #61): both its ID and its key.
+if grep -qE '^ANTHROPIC_PROD_ENVIRONMENT_ID=.+' "$HERE/.env" 2>/dev/null \
+   && grep -qE '^ANTHROPIC_PROD_ENVIRONMENT_KEY=.+' "$HERE/.env" 2>/dev/null; then
   systemctl --user enable --now k8srca-poller
   echo "  k8srca-poller enabled"
 else
-  echo "  k8srca-poller NOT enabled: ANTHROPIC_ENVIRONMENT_KEY is unset in .env."
-  echo "  Generate one in the Console (environment page), then:"
+  echo "  k8srca-poller NOT enabled: ANTHROPIC_PROD_ENVIRONMENT_ID or"
+  echo "  ANTHROPIC_PROD_ENVIRONMENT_KEY is unset in .env. Create the environment and"
+  echo "  generate its key in the Console (or, for an older .env, run"
+  echo "  \`uv run k8srca env migrate\`), then:"
   echo "    systemctl --user enable --now k8srca-poller"
 fi
 

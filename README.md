@@ -342,10 +342,13 @@ sudo ./docker/egress-rules.sh apply    # needs root; `k8srca status` reports if 
 uv run k8srca kb build        # build the knowledge base into the k8s-rca skill
 uv run k8srca arch build      # build the wiki of your deployment (cluster, chart, docs)
 uv run k8srca sync --dry-run  # resolve tool routing, write nothing
-uv run k8srca sync            # create or update the environment and agents
+uv run k8srca sync            # create or update the skills and agents
 ```
 
-`sync` does not build the skills; run the two build commands first.
+`sync` does not build the skills; run the two build commands first. It does not create the
+Managed Agents environment either: create a production and a test environment in the Anthropic
+Console and put each one's ID and key in `.env` (`ANTHROPIC_PROD_ENVIRONMENT_ID`/`_KEY`,
+`ANTHROPIC_TEST_ENVIRONMENT_ID`/`_KEY`; [installation.md §5](docs/installation.md#5-anthropic-credentials)).
 
 Metrics are optional and off by default (`metrics.enabled` in `k8srca.yaml`). Turning them on
 needs a Prometheus that collects what [design 009 §3](designs/009-metrics.md) lists, and a
@@ -459,9 +462,13 @@ one test because it needs Docker:
 # against a live MCP server
 K8SRCA_TEST_MCP_URL=http://127.0.0.1:8009/mcp uv run pytest tests/test_live_mcp.py
 
-# end to end: real sessions, real containers, real money
-# needs `k8srca up`, `k8srca sync`, and `k8srca poller` running
+# end to end: real sessions, real containers, real money, in the test environment
+# (ANTHROPIC_TEST_ENVIRONMENT_ID/_KEY); needs `k8srca up` and `k8srca sync`, and starts its own poller
 K8SRCA_TEST_LIVE=1 uv run pytest tests/test_e2e_slack.py -v -s
+
+# production itself: one question and a follow-up through the orchestrator (one short session);
+# needs the production poller running
+uv run k8srca check prod
 
 # a real Prometheus container serving a block built from a metrics capture
 # needs Docker only; no cluster or credentials
@@ -493,7 +500,7 @@ Built:
 - [x] RBAC manifest, k8stools container, compose file
 - [x] Config schema, tool declarations generated from the MCP servers, manifest hashes
 - [x] Worker-side tool wrapper (prefixed name for the model, unprefixed call to the server)
-- [x] `k8srca sync`: environment, skills and agents
+- [x] `k8srca sync`: skills and agents, in the environment `.env` names
 - [x] Sandbox image, spawn script, `k8srca poller`: containerised, multi-turn
 - [x] Network rules for the sandbox, applied and checked against a real cluster
 - [x] Slack orchestrator, session map, concurrent threads

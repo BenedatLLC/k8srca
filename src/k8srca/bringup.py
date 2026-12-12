@@ -383,6 +383,25 @@ def linger_check() -> Step | None:
     )
 
 
+def environment_step(state_path: Path = Path(".k8srca/state.json")) -> Step:
+    """Is the production environment named in .env, with a key, and the one the last sync used?
+
+    Whether the key belongs to that environment cannot be checked here: only a
+    poll tells, and a poll can claim real work. The poller says so when the API
+    refuses it (issue #61).
+    """
+    from . import environments as envs
+    from .state import State
+
+    try:
+        env_id = envs.environment_id(envs.PROD)
+        envs.environment_key(envs.PROD, env_id)
+        envs.check_state(env_id, State.load(state_path).environment_id, state_path)
+    except envs.EnvironmentConfigError as exc:
+        return Step("environment", False, str(exc))
+    return Step("environment", True, f"production {env_id}, as last synced")
+
+
 def status(cfg: Config) -> list[Step]:
     """What is up, and -- more usefully -- what a Slack mention would do.
 
@@ -390,7 +409,7 @@ def status(cfg: Config) -> list[Step]:
     long-running processes, so it is entirely possible to have every step of
     `up` green and a bot that ignores you.
     """
-    steps: list[Step] = []
+    steps: list[Step] = [environment_step()]
 
     net = C.Network.inspect(cfg.sandbox.network)
     steps.append(Step("docker network", net is not None,

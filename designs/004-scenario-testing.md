@@ -23,7 +23,7 @@ not_built:
 waits_on: []
 replaces: []
 related: ["001", "002", "006", "008", "009", "010"]
-last_updated: 2026-11-15
+last_updated: 2026-12-11
 ---
 
 # 004 — Scenario testing
@@ -841,7 +841,9 @@ sync time, and the sandbox refuses a server whose tools differ. Inherited from p
 specialist once carried k8stools 2.3.0's tools into a 2.4.0 replay and every session failed. It
 also means a newer k8stools can be measured before production runs it
 (`K8SRCA_SCENARIO_K8STOOLS_IMAGE` picks the replay image). Scenarios run in their own
-Managed Agents environment (`K8SRCA_SCENARIO_ENVIRONMENT_ID`).
+Managed Agents environment, the test pair in `.env` (`ANTHROPIC_TEST_ENVIRONMENT_ID` and
+`ANTHROPIC_TEST_ENVIRONMENT_KEY`), which must not be production's
+([#61](https://github.com/BenedatLLC/k8srca/issues/61)).
 
 **`--local-skill k8s-rca`** publishes the working tree's skill as the scenario's own copy,
 never as a version of production's (which would repoint the Slack bot at an unmeasured

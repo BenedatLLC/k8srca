@@ -24,7 +24,7 @@ not_built:
 waits_on: ["#19", "#17", "#18"]
 replaces: ["004 §12.2"]
 related: ["001", "004", "005", "006", "011", "013", "015"]
-last_updated: 2026-11-25
+last_updated: 2026-12-11
 ---
 
 # 014 — SREGym: a live exam, a one-use hold-out, a tuning target, a leaderboard entry
@@ -534,8 +534,10 @@ The move was checked behaviour-identical by a line-by-line diff of what moved, 1
 the baseline's 3/3, 10.0/10, 6–8 calls, $0.08). The smoke run found one defect, fixed in the same
 tag: the scenario suite polls its own environment with the test key, but `docker/spawn.sh` reads
 `ANTHROPIC_ENVIRONMENT_KEY`, so every sandbox died at once and the session waited out its
-45-minute deadline. The poller now sets that variable from `--env-key-var`, and the runner's
-watchdog treats a non-zero `container_exit` as a failed sandbox.
+45-minute deadline. The poller now sets that variable from the key it serves (then chosen with
+`--env-key-var`; since [#61](https://github.com/BenedatLLC/k8srca/issues/61), with
+`--environment test`), and the runner's watchdog treats a non-zero `container_exit` as a failed
+sandbox.
 
 What SREGym needs beyond the seam (a second k8stools instance on the view proxy, since the
 production one holds port 8000 and a different cluster's kubeconfig; and a per-application

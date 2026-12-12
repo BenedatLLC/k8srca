@@ -31,3 +31,10 @@ def pytest_runtest_setup(item):
 @pytest.hookimpl(wrapper=False, hookwrapper=True)
 def pytest_runtest_call(item):
     _skip_missing((yield))
+
+
+@pytest.fixture(autouse=True)
+def _no_developer_dotenv(tmp_path_factory, monkeypatch):
+    """Commands check .env for the names issue #61 replaced. Never the developer's own."""
+    monkeypatch.setattr("k8srca.environments.DOTENV",
+                        tmp_path_factory.mktemp("dotenv") / ".env")

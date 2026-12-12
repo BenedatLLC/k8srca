@@ -11,6 +11,7 @@ wheels/
 
 # config
 .env
+.env.bak
 .envrc
 
 # editor files
