@@ -66,9 +66,9 @@ These are the pieces it touches:
 
 ```mermaid
 flowchart TD
-  Z["0. Fix the answer checks and the coordinator's<br/>inventory lookups (#49, #50):<br/>now; #49 is claimed"]:::active
+  Z["0. Fix the answer checks and the coordinator's<br/>inventory lookups (#49, #50, #57):<br/>now; #49 is done, #50 and #57 are ready"]:::active
   J["1. A first pass at decision models<br/>(design 011): on hold until item 0"]:::waiting
-  F["2. Fix three known agent bugs: #15 is fixed,<br/>#18 and #17 can start now;<br/>three k8stools tools adopted (4.7.0)"]:::active
+  F["2. Fix three known agent bugs: #15 and #17<br/>are fixed, #18 is under way;<br/>three k8stools tools adopted (4.7.0)"]:::active
   T["3. Write the comparison down, then tag one<br/>release holding the code and the document:<br/>waits on items 1 and 2"]:::waiting
   S["4. SREGym comparison: that release with<br/>the decision model off, and on (design 014):<br/>on hold until the release is tagged"]:::waiting
   K["5. Is the knowledge base helping?<br/>(design 015, continued):<br/>on hold until the comparison"]:::waiting
@@ -91,20 +91,22 @@ yet.
 0. [#49](https://github.com/BenedatLLC/k8srca/issues/49) and [#50](https://github.com/BenedatLLC/k8srca/issues/50), before design 011. A live run of the
    end-to-end test on 2026-11-16 found that the answer checks demand fact citations a reply cannot
    have, so the agent fabricates markers or replaces a follow-up's reply (#49), and that the
-   coordinator delegates single inventory lookups it holds no tool for (#50). Both change the
-   agent 011 would measure, so 011 is on hold, and #19 is marked as blocked by them, until they close.
+   coordinator delegates single inventory lookups it holds no tool for (#50). #49 is fixed (closed
+   2026-12-03). Its fix left one path open, now [#57](https://github.com/BenedatLLC/k8srca/issues/57): when none of a session's facts bear on
+   the question, the agent cites an unrelated fact or writes a marker the checks cannot read. #50
+   and #57 change the agent 011 would measure, so 011 is on hold, and #19 is marked as blocked by
+   them, until they close.
 1. Then steps 1 to 3 of [plan 011](../plans/011-decision-models.md)
    ([#45](https://github.com/BenedatLLC/k8srca/issues/45), [#46](https://github.com/BenedatLLC/k8srca/issues/46) and [#20](https://github.com/BenedatLLC/k8srca/issues/20)), which are offline and independent
    of each other: where a run's dollars go, whether an answer written
    from collected facts alone is right, and whether a decision model reads logs better than
    code. They come first because everything after item 3 waits on design 011's work, they are
    cheap and need no cluster, and each can end a part of the design before it is built.
-2. The two bug fixes still open ([#18](https://github.com/BenedatLLC/k8srca/issues/18), then [#17](https://github.com/BenedatLLC/k8srca/issues/17)), alongside it, in that order: #18 changes
-   what the agent is told is the most likely cause, so it matters most to the comparison; #17
-   cost one session 561 seconds and is the least frequent. The third, [#15](https://github.com/BenedatLLC/k8srca/issues/15) (what gets graded),
-   is fixed.
+2. The bug fix still open, [#18](https://github.com/BenedatLLC/k8srca/issues/18), alongside it: it changes what the agent is told is the
+   most likely cause, so it matters most to the comparison. The other two, [#15](https://github.com/BenedatLLC/k8srca/issues/15) (what gets
+   graded) and [#17](https://github.com/BenedatLLC/k8srca/issues/17) (the coordinator's `sleep`), are fixed.
 
-### 1. A first pass at decision models (design 011): on hold until #49 and #50 close
+### 1. A first pass at decision models (design 011): on hold until #50 and #57 close
 
 Code makes the first reads of an investigation in one step, and a small, cheap model reads the
 logs where a rule in code is not enough. The design answers two outside reviews
@@ -120,13 +122,13 @@ with whatever else showed a benefit
 ([014 §7, question 12](../designs/014-sregym.md#7-open-questions)). Tracked in [#19](https://github.com/BenedatLLC/k8srca/issues/19); the steps, their measurements and their done and stop criteria
 are in [plan 011](../plans/011-decision-models.md).
 
-### 2. Fix three known agent bugs (one fixed, two can start now), and adopt three k8stools tools
+### 2. Fix three known agent bugs (two fixed, one under way), and adopt three k8stools tools
 
 Found while measuring the SREGym baseline and left in so the baseline would measure one fixed
 version of the agent: [#18](https://github.com/BenedatLLC/k8srca/issues/18) (`kb_query.py open` sometimes prints a different most likely cause
 than its ranking chose), [#15](https://github.com/BenedatLLC/k8srca/issues/15) (the scenario runner grades the agent's narration) and [#17](https://github.com/BenedatLLC/k8srca/issues/17)
-(the coordinator's `sleep` blocks the specialist). Each is fixed on `main` with a test. #15 is
-fixed (closed 2026-11-17); #18 and #17 are open.
+(the coordinator's `sleep` blocks the specialist). Each is fixed on `main` with a test. #15
+(closed 2026-11-17) and #17 (closed 2026-12-03) are fixed; #18 is open.
 
 The baseline also found three faults the agent cannot diagnose because k8stools does not show the
 object involved: admission webhook configurations, a Service's traffic policy and a Deployment's
@@ -178,23 +180,24 @@ left out. The block is generated from GitHub by the `update-todo` skill
 ([development.md](development.md#keeping-todomd-current)); the issues are the source of truth.
 
 <!-- milestone-graph:start milestone="V1" -->
-<!-- Generated by .agents/skills/update-todo/todo_state.py on 2026-11-26. Do not edit by hand. -->
+<!-- Generated by .agents/skills/update-todo/todo_state.py on 2026-12-12. Do not edit by hand. -->
 
-27 issues: 3 done, 5 in progress, 9 ready, 10 blocked.
+28 issues: 5 done, 5 in progress, 8 ready, 10 blocked.
 
 ```mermaid
 flowchart TD
   i15["#15 The scenario runner grades the<br/>agent's narration as part of<br/>the…<br/><i>done</i>"]:::done
-  i17["#17 The coordinator waits for the<br/>specialist with sleep, which…<br/><i>ready</i>"]:::ready
-  i18["#18 kb_query.py open sometimes<br/>prints a most likely cause<br/>other…<br/><i>ready</i>"]:::ready
+  i17["#17 The coordinator waits for the<br/>specialist with sleep, which…<br/><i>done · @SkatingGoat</i>"]:::done
+  i18["#18 kb_query.py open sometimes<br/>prints a most likely cause<br/>other…<br/><i>in progress · @SkatingGoat</i>"]:::active
   i22["#22 Tag one release with the<br/>decision-model work and the<br/>three bug…<br/><i>blocked</i>"]:::blocked
   i26["#26 Let the agent see admission<br/>webhook configurations once…<br/><i>ready</i>"]:::ready
   i27["#27 Let the agent see a Service's<br/>traffic policies once<br/>k8stools…<br/><i>ready</i>"]:::ready
   i28["#28 Let the agent see a<br/>Deployment's rollout strategy<br/>once k8stools…<br/><i>ready</i>"]:::ready
   i48["#48 scenario fetch keeps a stale<br/>capture or metrics block after<br/>a…<br/><i>done</i>"]:::done
-  i49["#49 The answer checks demand fact<br/>citations a reply cannot<br/>have,…<br/><i>in progress · @SkatingGoat</i>"]:::active
+  i49["#49 The answer checks demand fact<br/>citations a reply cannot<br/>have,…<br/><i>done · @SkatingGoat</i>"]:::done
   i50["#50 The coordinator delegates<br/>single inventory lookups<br/>because it…<br/><i>ready</i>"]:::ready
   i53["#53 The facts layer misreads a<br/>NetworkPolicy line whose<br/>effect ends…<br/><i>done</i>"]:::done
+  i57["#57 When none of a session's facts<br/>bear on the question, the<br/>agent…<br/><i>ready</i>"]:::ready
   subgraph g19["#19 and its sub-issues"]
     i19["#19 A first pass at a collector<br/>for the first reads, with<br/>decision…<br/><i>blocked · @SkatingGoat</i>"]:::blocked
     i20["#20 Measure offline whether a<br/>decision model reads container<br/>logs…<br/><i>in progress · @SkatingGoat</i>"]:::active
@@ -239,6 +242,7 @@ flowchart TD
   i46 --> i21
   i49 --> i19
   i50 --> i19
+  i57 --> i19
   classDef done fill:#d3f9d8,stroke:#2f9e44,color:#1b1b1b
   classDef dropped fill:#e9ecef,stroke:#868e96,color:#1b1b1b
   classDef active fill:#d0ebff,stroke:#1971c2,color:#1b1b1b
@@ -257,13 +261,12 @@ for the work left on our side once k8stools releases it
 
 | Ticket | What it is | When |
 | --- | --- | --- |
-| [#19](https://github.com/BenedatLLC/k8srca/issues/19) | A first pass at the collector and decision models (design 011); sub-issues [#45](https://github.com/BenedatLLC/k8srca/issues/45), [#46](https://github.com/BenedatLLC/k8srca/issues/46), [#20](https://github.com/BenedatLLC/k8srca/issues/20) and [#21](https://github.com/BenedatLLC/k8srca/issues/21), one per plan step | Item 1; on hold, blocked by #49 and #50 |
-| [#49](https://github.com/BenedatLLC/k8srca/issues/49) | The answer checks demand fact citations a reply cannot have; the agent fabricates markers, resends its first answer, or posts a note about its tools | Item 0, now |
-| [#50](https://github.com/BenedatLLC/k8srca/issues/50) | The coordinator delegates single inventory lookups because it holds no listing tools, while its prompt tells it to do them itself | Item 0, after #49 |
+| [#19](https://github.com/BenedatLLC/k8srca/issues/19) | A first pass at the collector and decision models (design 011); sub-issues [#45](https://github.com/BenedatLLC/k8srca/issues/45), [#46](https://github.com/BenedatLLC/k8srca/issues/46), [#20](https://github.com/BenedatLLC/k8srca/issues/20) and [#21](https://github.com/BenedatLLC/k8srca/issues/21), one per plan step | Item 1; on hold, blocked by #50 and #57 |
+| [#50](https://github.com/BenedatLLC/k8srca/issues/50) | The coordinator delegates single inventory lookups because it holds no listing tools, while its prompt tells it to do them itself | Item 0 |
+| [#57](https://github.com/BenedatLLC/k8srca/issues/57) | When none of a session's facts bear on the question, the agent cites an unrelated fact or writes a marker the checks cannot read; the path [#49](https://github.com/BenedatLLC/k8srca/issues/49)'s fix left open | Item 0 |
 | [#51](https://github.com/BenedatLLC/k8srca/issues/51) | The scenario suite does not exercise what production does on follow-up turns, or any question that is not a diagnosis | A change to the instrument: between designs. It was to be planned with [#15](https://github.com/BenedatLLC/k8srca/issues/15), which is now fixed |
 | [#43](https://github.com/BenedatLLC/k8srca/issues/43), [#44](https://github.com/BenedatLLC/k8srca/issues/44) | Two outside reviews of design 011, which it answers point by point | Answered in design 011's appendix |
 | [#18](https://github.com/BenedatLLC/k8srca/issues/18) | `kb_query.py open` sometimes prints a most likely cause other than the one its ranking chose | Item 2 |
-| [#17](https://github.com/BenedatLLC/k8srca/issues/17) | The coordinator waits for the specialist with `sleep`, which blocks the specialist's tool calls | Item 2 |
 | [#39](https://github.com/BenedatLLC/k8srca/issues/39) | The SREGym comparison's setup and reading rule must be written down before any run | Item 3, before [#22](https://github.com/BenedatLLC/k8srca/issues/22) |
 | [#22](https://github.com/BenedatLLC/k8srca/issues/22) | Tag one release with the decision-model work, the bug fixes, the k8stools tools and the written comparison | Item 3 |
 | [#32](https://github.com/BenedatLLC/k8srca/issues/32) | Run k8srca on the SREGym benchmark (design 014); sub-issues [#39](https://github.com/BenedatLLC/k8srca/issues/39), [#23](https://github.com/BenedatLLC/k8srca/issues/23) and [#16](https://github.com/BenedatLLC/k8srca/issues/16) | Item 4 |
@@ -277,6 +280,7 @@ for the work left on our side once k8stools releases it
 | [#6](https://github.com/BenedatLLC/k8srca/issues/6) | The answer reviewer's feedback is not something the agent can act on | Unscheduled; 011's reviewer work waits on it |
 | [#40](https://github.com/BenedatLLC/k8srca/issues/40) | The agent takes an old change as the start of a failure (design 013 step 2) | Item 6; blocked by [#25](https://github.com/BenedatLLC/k8srca/issues/25) |
 | [#24](https://github.com/BenedatLLC/k8srca/issues/24) | Claude Code commands for reviewing a design, planning a step and writing a checkpoint | Future enhancement |
+| [#63](https://github.com/BenedatLLC/k8srca/issues/63) | Agent code reviews: AGENTS.md and shared skills for reviewing pull requests and designs. Built; `pr-review` has been tried on a real PR | Open until `design-review` is tried on the next design PR |
 | [#25](https://github.com/BenedatLLC/k8srca/issues/25) | Use k8stools' recent-changes tool and write times ([k8stools#38](https://github.com/BenedatLLC/k8stools/issues/38), with [#37](https://github.com/BenedatLLC/k8stools/issues/37) folded in; released in 4.7.0, which we run) | Design 013's first step; blocked by [#34](https://github.com/BenedatLLC/k8srca/issues/34) |
 | [#26](https://github.com/BenedatLLC/k8srca/issues/26) | Let the agent see admission webhook configurations ([k8stools#39](https://github.com/BenedatLLC/k8stools/issues/39)) | Item 2; adopted with k8stools 4.7.0; open on knowledge-base entries, which the owner decides ([plan 014, step 2b](../plans/014-sregym.md#the-k8stools-tools-as-adopted-2026-11-25)) |
 | [#27](https://github.com/BenedatLLC/k8srca/issues/27) | Let the agent see a Service's traffic policies ([k8stools#40](https://github.com/BenedatLLC/k8stools/issues/40)) | Item 2; adopted with k8stools 4.7.0; open on knowledge-base entries, which the owner decides ([plan 014, step 2b](../plans/014-sregym.md#the-k8stools-tools-as-adopted-2026-11-25)) |
@@ -359,7 +363,7 @@ Each item is its own piece of work and has no ticket unless the table above name
 ## Rules that shape the order
 
 From [docs/process.md](process.md) and the designs:
-- only one design is in progress at a time. Today there is none: 011 is on hold until #49 and #50 close; 014 is on hold until item 3, and
+- only one design is in progress at a time. Today there is none: 011 is on hold until #50 and #57 close; 014 is on hold until item 3, and
   015's remaining steps wait on 014;
 - the grader and the scenarios' truth files do not change while a design is being measured;
 - a release being compared does not change during the comparison;
