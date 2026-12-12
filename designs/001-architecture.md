@@ -22,7 +22,7 @@ not_built:
 waits_on: []
 replaces: []
 related: ["002", "003", "005", "010"]
-last_updated: 2026-12-11
+last_updated: 2026-12-12
 ---
 
 # 001 — Architecture
@@ -78,9 +78,7 @@ configurations, runs the agent loop (model calls and conversation state), and st
 client. A **self-hosted environment** lets the tools run on our machines instead of Anthropic's.
 We need one because the cluster we investigate is almost never reachable from the internet.
 
-Four properties of the platform drive most of the design. The first three contradict the summary in
-`background/Claude-Self-Hosted-Sandboxes-Explained.md`, an early research note that is wrong on
-these points; trust this section over it.
+Four properties of the platform drive most of the design.
 
 **F1: MCP servers declared on an agent are called from Anthropic's network, not from our
 sandbox.** If an agent's configuration lists an MCP server by URL, Anthropic's servers make the
@@ -1364,8 +1362,8 @@ orchestrator (§3.3).
 
 ## 12. Open questions
 
-1. **Tool-call timeout.** The background note claims the worker stops a tool call after 120
-   seconds. This is not confirmed in the official documentation. Log retrieval across a large
+1. **Tool-call timeout.** Whether the worker stops a tool call after some fixed time (120 seconds
+   has been suggested) is not confirmed in the official documentation. Log retrieval across a large
    namespace can be slow, so this needs measuring before `read_timeout_seconds` (set from
    `timeout_s`, currently 60) is tuned.
 2. **Session lifetime.** How long should a quiet Slack thread keep its session? Longer keeps

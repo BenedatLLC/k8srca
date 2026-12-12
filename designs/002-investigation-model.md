@@ -19,7 +19,7 @@ not_built:
 waits_on: []
 replaces: []
 related: ["001", "003", "004", "007", "008", "010"]
-last_updated: 2026-11-15
+last_updated: 2026-12-12
 ---
 
 # 002 — Investigation model
@@ -111,15 +111,6 @@ flowchart TD
     style SCR stroke-dasharray: 5 5
 ```
 
-### Provenance
-
-The core ideas here come from
-[background/kubernetes_rca_design.md](../background/kubernetes_rca_design.md): investigating
-rather than answering in one shot, competing hypotheses, an evidence ledger, discriminating
-actions, a stopping policy, causal chains, and user input as evidence. Two of its structural
-proposals are not adopted, for reasons in §10: numeric hypothesis probabilities, and a code-level
-data abstraction layer over the backends.
-
 ---
 
 ## 2. Design principles
@@ -149,8 +140,8 @@ data abstraction layer over the backends.
 
 ### What is *not* being built
 
-The background design proposes an investigation *engine* outside the model: a planner, a hypothesis
-manager, an evidence interpreter and a stopping policy. We do not build that. The platform already
+An investigation *engine* outside the model (a planner, a hypothesis manager, an evidence
+interpreter and a stopping policy) is not built. The platform already
 supplies the agent loop, tool orchestration, context compaction and session state; an external
 engine would reduce it to an expensive model endpoint and discard most of 001.
 
@@ -222,9 +213,9 @@ The planned states of one investigation (none of this runs):
               └────── abandoned     (superseded, or the user moved on)
 ```
 
-This is flatter than the background design's seven-state machine. `assessing` and `reassessing`
-are not separate states here: the coordinator re-ranks after every piece of evidence, so a state
-meaning "currently re-ranking" would never be seen between turns. `awaiting_user` matters because
+The states are deliberately few. There is no state for assessing or reassessing: the coordinator
+re-ranks after every piece of evidence, so a state meaning "currently re-ranking" would never be
+seen between turns. `awaiting_user` matters because
 it changes what the orchestrator should do with the next Slack message.
 
 ---
@@ -784,12 +775,11 @@ This is the one hard ordering constraint across 001, 002 and 003.
 
 ### 10.1 Numeric hypothesis probabilities
 
-[background/kubernetes_rca_design.md](../background/kubernetes_rca_design.md) §6, §9 and §15 carry
-explicit probabilities updated with each piece of evidence (`0.33 → 0.72 → 0.54`), with a stopping
-policy of `top ≥ 0.90 AND no competitor ≥ 0.20`. Not adopted.
+Explicit probabilities for each hypothesis, updated with each piece of evidence
+(`0.33 → 0.72 → 0.54`), with a stopping policy such as `top ≥ 0.90 AND no competitor ≥ 0.20`. Not
+adopted.
 
-Its §9 concedes that "the exact probability-update algorithm is an implementation detail", but
-that algorithm is the hard part, and everything downstream depends on it. There are only two ways to
+The probability-update algorithm is the hard part, and everything downstream depends on it. There are only two ways to
 implement it:
 
 - **A genuine Bayesian update** needs priors per hypothesis and likelihoods per evidence type,
@@ -813,22 +803,22 @@ calibration could replace them with numbers without changing the format.
 
 ### 10.2 A code-level data abstraction layer
 
-The background design's §12 proposes backend-neutral adapters (Prometheus, Kubernetes, Loki, Tempo,
-Git) behind an `RCADataSource` interface. Not adopted, for two reasons:
+Backend-neutral adapters (Prometheus, Kubernetes, Loki, Tempo, Git) behind an `RCADataSource`
+interface. Not adopted, for two reasons:
 
 - **MCP already is that boundary.** In 001 a new data source is one `mcp:` entry in
   [k8srca.yaml](../k8srca.yaml) plus, if needed, one specialist agent
   ([001 §11](001-architecture.md#11-extension-points-for-deferred-work)), with no adapter code. A
   hand-written adapter layer over MCP servers would be a second abstraction doing the first one's
   job.
-- **Semantic actions don't need to be code.** Its stronger point, that raw tool calls are the wrong
-  level of abstraction for the model, was addressed by §6.1's documented recipes, and is now
+- **Semantic actions don't need to be code.** The stronger argument for the layer, that raw tool
+  calls are the wrong level of abstraction for the model, was addressed by §6.1's documented recipes, and is now
   addressed by the knowledge base's actions and k8stools' composite tools (`get_namespace_health`,
   `get_workload_report`), which return one namespace's or workload's state in a single call. The
   model keeps the freedom to deviate when an incident is unusual, which a fixed adapter would
   remove.
 
-What *is* adopted from §12: **PromQL and other backend-specific queries stay in the knowledge
+What *is* adopted from the idea: **PromQL and other backend-specific queries stay in the knowledge
 base**, never in the reasoning prompt.
 
 The facts layer ([010 §3](010-facts-and-short-answers.md#3-the-facts-layer),
