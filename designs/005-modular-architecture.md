@@ -151,7 +151,7 @@ Two parts are already well separated and serve as precedents:
   [k8stools](https://github.com/BenedatLLC/k8stools), a read-only Kubernetes MCP server in its
   own repo, with its own release cycle and other users. The rule that only k8stools holds the
   cluster credential is enforced by a test, `tests/test_no_direct_cluster_access.py`
-  ([CLAUDE.md](../CLAUDE.md)).
+  ([AGENTS.md](../AGENTS.md)).
 - **The architecture generator** talks only to MCP and to files. It is now kubewiki, a separate
   package in this repo (§6.1).
 
@@ -210,7 +210,7 @@ The **orchestrator** in this design is not a slot. It is the core logic that tod
 between `slack/app.py` and `session.py`: mapping conversations to sessions, de-duplicating
 events, per-conversation locking, and the rules for when a turn is over. (Today the word
 "orchestrator" also names the Slack bot process, `k8srca slack run`, which does all of this for
-Slack.) These are where the concurrency bugs have been ([CLAUDE.md](../CLAUDE.md): the poller
+Slack.) These are where the concurrency bugs have been ([AGENTS.md](../AGENTS.md): the poller
 serialising spawns, two Slack threads sharing a session). Moving them into one place that every
 chat adapter shares means fixing them once.
 
@@ -660,7 +660,7 @@ the source of every fact, which is what makes its evals possible.
 > separate from the k8srca release.
 
 A generated skill should be versioned and stored like an external plugin's skill, not like
-source. The `cluster-architecture` skill is gitignored and rebuilt ([CLAUDE.md](../CLAUDE.md));
+source. The `cluster-architecture` skill is gitignored and rebuilt ([AGENTS.md](../AGENTS.md));
 the `k8s-rca` skill is committed. Scenarios pin a snapshot of each skill beside their capture,
 in the separate repo `BenedatLLC/k8srca-scenario-data` ([004](004-scenario-testing.md)). The
 target: each generation writes a content digest and the generator's own version into the
@@ -698,7 +698,7 @@ workloads changed".
 This holds today. The architecture generator reads the cluster only through k8stools, and
 `tests/test_no_direct_cluster_access.py` (with kubewiki's own
 `packages/kubewiki/tests/test_kubewiki_boundary.py`) fails on any direct use of the Kubernetes
-API ([CLAUDE.md](../CLAUDE.md)). The same must hold for every future generator: one that needs
+API ([AGENTS.md](../AGENTS.md)). The same must hold for every future generator: one that needs
 live data gets it through an MCP server, so it is bound by the same read-only tool surface as the
 agent.
 
@@ -856,7 +856,7 @@ Each contract would ship an in-memory fake and a test suite every implementation
 | Workload | provision/reap, MCP service deploy/health, confinement and secret placement (§7, §7.1) |
 | Orchestrator | locking, dedup, triggers, against fake chat and fake runtime |
 
-The tests [CLAUDE.md](../CLAUDE.md) asks to keep failing if their fix is reverted
+The tests [AGENTS.md](../AGENTS.md) asks to keep failing if their fix is reverted
 (`tests/test_poller_concurrency.py`, `TestConcurrentThreads`,
 `test_exactly_one_racing_caller_wins`) would move into the runtime and orchestrator suites. They
 test concurrency, not Slack.
@@ -889,7 +889,7 @@ architecture.
   This is how the ITBench imports in `tests/scenarios/` were made.
 - **The converter is an external component.** It turns ITBench-Lite's raw API objects into a
   k8stools capture by running k8stools' own `capture_state` against them. It imports the
-  `kubernetes` client, so it cannot live in k8srca ([CLAUDE.md](../CLAUDE.md)); it belongs beside
+  `kubernetes` client, so it cannot live in k8srca ([AGENTS.md](../AGENTS.md)); it belongs beside
   k8stools' `k8s-capture-state`. That is goal 3 of §1 in practice: a component k8srca depends on,
   developed and released elsewhere.
 - **Comparisons with other systems are ablations on our scenarios.** Public leaderboards run
@@ -1055,7 +1055,7 @@ follows it.
 ## 11. Repository layout (target)
 
 > **Target only.** Today's layout is in [001 §10](001-architecture.md#10-repository-layout) and
-> [CLAUDE.md](../CLAUDE.md). Of the directories below, only `core/` (the generator contract) and
+> [AGENTS.md](../AGENTS.md). Of the directories below, only `core/` (the generator contract) and
 > `evals/` (the component evals, not yet split into `components/` and `scenarios/`) exist;
 > generators live in `arch/` and `kb/` and in `packages/kubewiki`.
 

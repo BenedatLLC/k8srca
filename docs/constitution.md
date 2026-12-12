@@ -30,7 +30,7 @@ All Kubernetes API access goes through the k8stools MCP server. No part of k8src
 `kubernetes` client, call `load_kube_config`, run `kubectl`, `helm` or `oc`, or read a
 kubeconfig. This holds for build-time code as much as for anything the agent drives. The one
 exception is `helm template` in kubewiki, which renders a pinned chart offline with no
-credential ([CLAUDE.md](../CLAUDE.md)).
+credential ([AGENTS.md](../AGENTS.md)).
 
 - **Why:** one credential has one holder, so the read-only property can be checked in one place;
   k8stools' tool list is the security boundary, and code that goes around it is not bound by it;

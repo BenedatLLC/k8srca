@@ -180,7 +180,7 @@ The overlay was checked by rendering the chart offline: every setting takes effe
 and the extra flags enable neither the lifecycle nor the admin API. Applying it moves
 Prometheus onto a new, empty volume, so the old `emptyDir` week is lost. A person
 applies it with `helm upgrade`, as they installed the chart. k8srca never runs helm
-against a cluster ([CLAUDE.md](../CLAUDE.md)): the overlay is configuration for the
+against a cluster ([AGENTS.md](../AGENTS.md)): the overlay is configuration for the
 cluster's owner.
 
 Container-level cAdvisor series on minikube need the containerd runtime
@@ -201,7 +201,7 @@ Two network paths were considered:
   access through k8stools" literal. But it needs the `services/proxy` permission,
   which reaches every HTTP endpoint of every service. RBAC can narrow it to GET on one
   named service, but the read-only property would then rest on an RBAC rule, not on
-  the tool surface ([CLAUDE.md](../CLAUDE.md), reason 2). Not adopted.
+  the tool surface ([AGENTS.md](../AGENTS.md), reason 2). Not adopted.
 - **Directly** (adopted). Prometheus is not the Kubernetes API and holds no cluster
   credential. promtools takes Prometheus' URL (`promtools serve --url`), which is site
   topology and belongs in `.env`. Many sites already run Prometheus outside the

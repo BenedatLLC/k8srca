@@ -10,7 +10,7 @@ also writes each result here, one JSON file per call:
 ``n`` counts from 1 across the session's turns. A container serves one turn,
 so the count resumes from the files already there. The record takes nothing
 the model did not already receive: results have passed the MCP server's
-redaction, and no new cluster access is involved (CLAUDE.md). It lives in the
+redaction, and no new cluster access is involved (AGENTS.md). It lives in the
 session's workspace, with the investigation record, and is reaped with it.
 
 Writing is best-effort. A record that cannot be written is logged, and the

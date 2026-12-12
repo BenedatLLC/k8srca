@@ -150,7 +150,7 @@ from this noise. About 4 of 25 arms from 2026-10-16 on cleared it.
 
 The facts layer is [src/k8srca/facts/](../src/k8srca/facts/), and it runs in the worker (the
 code in the sandbox container that serves the agent's tool calls). It reads MCP results and never
-the cluster, so the rule that k8srca never touches the Kubernetes API directly (CLAUDE.md) holds
+the cluster, so the rule that k8srca never touches the Kubernetes API directly (AGENTS.md) holds
 unchanged. It may move into k8stools and promtools later, once its statements prove general
 ([§11](#11-rejected-alternatives)).
 

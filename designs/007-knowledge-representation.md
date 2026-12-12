@@ -1207,7 +1207,7 @@ What translation changes:
 - **Commands become actions.** A `kubectl describe pod` step becomes a k8stools action. A step
   that needs access the agent lacks becomes an action requiring that capability, or `human`
   (§4.2). Nothing in a runbook is executed as written: k8srca never touches the Kubernetes API
-  except through k8stools (CLAUDE.md, [001 §8](001-architecture.md#8-read-only-guarantee-and-security)),
+  except through k8stools (AGENTS.md, [001 §8](001-architecture.md#8-read-only-guarantee-and-security)),
   and remediation steps are reported as recommendations, never run.
 - **Thresholds become comparisons** in conditions, not text in a prompt. InferRCA's
   latency-SLO translation could express "p99 > 500 ms" only by hiding the number inside the
@@ -1402,7 +1402,7 @@ Reasons decided along the way, which still hold:
   `open` could rank only on facts agents wrote by hand, which they did badly (guessing names
   and syntax, reading `kb_query.py`'s source). Step 3's derivations removed most of that.
 - **A capability that needs two tool results goes into k8stools**, not into a join in the
-  facts layer, which derives one result at a time (CLAUDE.md's rule that missing capabilities
+  facts layer, which derives one result at a time (AGENTS.md's rule that missing capabilities
   belong in k8stools). Steps 4 and 5 each added one field.
 - **Committed requests per node cannot be replayed** (step 5): the captures hold only the
   application namespace's pods, so a replay would undercount and state "fits" from a guess.

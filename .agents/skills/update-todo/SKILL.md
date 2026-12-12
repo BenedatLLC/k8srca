@@ -19,7 +19,7 @@ milestone named in todo.md's marker, else the open milestone.
 ## 1. Read the state
 
 ```bash
-python3 .claude/skills/update-todo/todo_state.py report
+python3 .agents/skills/update-todo/todo_state.py report
 ```
 
 It prints each issue in the milestone with its state (done, in progress, ready, blocked) and
@@ -34,7 +34,7 @@ For an issue whose state you must describe in prose and whose title is not enoug
 ## 2. Regenerate the milestone diagram
 
 ```bash
-python3 .claude/skills/update-todo/todo_state.py graph --write docs/todo.md
+python3 .agents/skills/update-todo/todo_state.py graph --write docs/todo.md
 ```
 
 It replaces everything between the `milestone-graph` markers. Never edit that block by hand: if

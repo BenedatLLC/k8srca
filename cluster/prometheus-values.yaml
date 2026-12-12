@@ -3,7 +3,7 @@
 # An overlay for the demo chart's `prometheus` sub-chart (prometheus-community
 # prometheus 28.2.0, in opentelemetry-demo 0.40.7). The cluster's owner applies
 # it, as they installed the chart; k8srca never runs helm against a cluster
-# (CLAUDE.md). Steps, and what to check before and after:
+# (AGENTS.md). Steps, and what to check before and after:
 # docs/cluster-setup.md, "Adding metrics".
 #
 #   helm upgrade my-otel-demo open-telemetry/opentelemetry-demo \

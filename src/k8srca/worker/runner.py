@@ -83,7 +83,7 @@ async def watch_skills(workdir: str, expected: tuple[str, ...], seen: set[str],
     platform downloads skills at the start of the turn and the SDK deletes each
     directory when its toolset context exits, so afterwards a successful
     download and a failed one look identical -- an empty `skills/` dir either
-    way. That is the silent failure CLAUDE.md warns about, and the reason it is
+    way. That is the silent failure AGENTS.md warns about, and the reason it is
     silent is that nothing was ever looking during the only moment you could see.
     """
     root = Path(workdir) / "skills"

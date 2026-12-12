@@ -1,4 +1,4 @@
-"""Skill delivery is checked while it is visible (001 §5, CLAUDE.md).
+"""Skill delivery is checked while it is visible (001 §5, AGENTS.md).
 
 Skills are the only channel by which knowledge reaches a self-hosted sandbox, and
 their absence is invisible after the fact: the platform downloads them at the

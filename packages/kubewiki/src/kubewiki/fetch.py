@@ -78,7 +78,7 @@ def can_render_charts() -> bool:
     """Whether a chart source can be built here: helm is on the PATH.
 
     Asked of this module because it is the only place either package may name
-    helm (CLAUDE.md), so a caller checking the setup does not have to.
+    helm (AGENTS.md), so a caller checking the setup does not have to.
     """
     return shutil.which("helm") is not None
 

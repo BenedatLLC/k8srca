@@ -5,7 +5,7 @@ The whole substitution is a container argument. k8stools replays a capture with
 is baked into k8srca.yaml and therefore into the sandbox image. So the replay
 runs on its own network under the network alias `k8stools`, and nothing above
 the MCP boundary can tell it apart from the live server -- the same single seam
-that makes the read-only guarantee checkable in one place (CLAUDE.md).
+that makes the read-only guarantee checkable in one place (AGENTS.md).
 
 Nothing here mounts a kubeconfig. A replay answers from a JSON file, so the
 credential that the production container exists to hold has no counterpart.

@@ -1,7 +1,7 @@
 """The only code that talks to Prometheus, and it can only read.
 
 Read-only is a property of this module, not of whoever calls it (the same
-reason k8stools exposes no mutating tools; k8srca CLAUDE.md, reason 2):
+reason k8stools exposes no mutating tools; k8srca AGENTS.md, reason 2):
 
 - **GET only.** Every request is built here with method GET. Prometheus'
   mutating endpoints (`/api/v1/admin/*`, `/-/reload`, `/-/quit`) take POST or
