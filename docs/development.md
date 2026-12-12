@@ -223,7 +223,7 @@ checks what the author says rather than accepting it. The review:
   priority;
 - gives each finding its file and line, a concrete failure, the rule it breaks and whether it was
   confirmed;
-- runs `uv run pytest` itself on the head commit, in a separate worktree, and compares the counts
+- runs `uv run pytest` itself on the head commit, in a throwaway clone, and compares the counts
   with the author's: CI skips the tests that read recorded scenarios;
 - checks the evidence of any evaluation or live run the change's scope calls for. A missing one
   is Required: the author runs it, or a person approves skipping it. The reviewer never spends

@@ -106,7 +106,7 @@ Typical claims:
 - **the issue's done criterion,** stated as met.
 
 Check each with the cheapest method that settles it: read the code or the cited document; search
-for the other callers; revert the fix in the worktree and run its test; run the suite (§4); fetch
+for the other callers; revert the fix in the clone of §4 and run its test; run the suite (§4); fetch
 a cited session with `k8srca timing`; open the cited run file and compare its numbers. Mark each
 claim:
 - **verified,** and how;
@@ -115,9 +115,18 @@ claim:
 - **not checked,** and why (it needs a live run, data you cannot reach, or money). Say what would
   check it; if the change depends on it, ask under Needs a human decision.
 
-Check the claims the change depends on first, and all of them when you can. A claim that matters
-and cannot be checked is worth saying plainly: the approver should know what rests on the
-author's word.
+The table always includes:
+- **every claim about what the change does** ("adds X", "removes Y", "the skill now requires Z"),
+  each checked against the diff. These are the claims a description most often gets wrong, and
+  the cheapest to check;
+- **every number** (counts, costs, timings, results) and **every cited source** (a document,
+  issue, review, session or run), each opened and compared;
+- every claim the change's correctness or the issue's done criterion depends on.
+
+Count the description's statements of fact. If the table has fewer rows, say which you left out
+and why: a short table with no reason given reads as a thorough check that was not done. A claim
+that matters and cannot be checked is worth saying plainly: the approver should know what rests
+on the author's word.
 
 Decide the PR's **kind of change** from the template's checkboxes and the diff
 ([development.md, "Kinds of change"](../../../docs/development.md#kinds-of-change)). If the box
@@ -167,16 +176,27 @@ missed nit.
 
 **Unit tests.** The author's counts are a claim (§2), and CI (`gh pr checks N`) skips the tests
 that read recorded scenarios, because CI does not fetch them. So run the suite yourself on the
-PR's head commit, in a separate worktree so the user's checkout is not touched, unless §0 forbids
-running the PR's code. It takes about a minute. If there is no evidence at all that the author
-ran it, say that too.
+PR's head commit, unless §0 forbids running the PR's code. It takes a few minutes. If there is no
+evidence at all that the author ran it, say that too.
+
+Run it in a throwaway clone under the temporary directory, never in the user's repository: the
+user's checkout and its `.git` stay untouched, and a sandbox that makes `.git` read-only (Codex's
+`workspace-write` does) does not get in the way. Keep `uv`'s cache there too:
 
 ```bash
-git fetch origin pull/N/head:review-pr-N
-git worktree add "${TMPDIR:-/tmp}/k8srca-pr-N" review-pr-N
-cd "${TMPDIR:-/tmp}/k8srca-pr-N" && uv sync --extra dev && uv run k8srca scenario fetch && uv run pytest -q
-cd - && git worktree remove --force "${TMPDIR:-/tmp}/k8srca-pr-N" && git branch -D review-pr-N
+R="${TMPDIR:-/tmp}/k8srca-pr-N"; export UV_CACHE_DIR="$R-uv-cache"
+HEAD_SHA=$(gh pr view N --json headRefOid -q .headRefOid)
+gh repo clone BenedatLLC/k8srca "$R" -- --depth 1 --quiet
+cd "$R" && git fetch --quiet --depth 1 origin "pull/N/head" && git checkout --quiet --detach FETCH_HEAD
+test "$(git rev-parse HEAD)" = "$HEAD_SHA" || echo "STOP: not on the PR's head commit"
+uv sync --extra dev && uv run k8srca scenario fetch && uv run pytest -q
+cd - && rm -rf "$R" "$UV_CACHE_DIR"
 ```
+
+If the check prints STOP, do not run or report the tests: counts from another commit say nothing
+about this PR.
+
+When reverting a fix to check its test (§2), do it in this clone.
 
 Report the counts (passed, failed, skipped), the commit you ran, whether they match the author's,
 and any failure's test name and message. If `scenario fetch` fails (no access to the data repository), run without it and say how
@@ -184,7 +204,7 @@ many tests skipped for that reason.
 
 Then check **what is tested**, not only that tests pass: new behaviour has a test, and a fix has a
 test that fails without it. When you doubt a test would catch its bug, revert the fix in the
-worktree and run that test.
+clone and run that test.
 
 **Evaluations and live runs.** Decide whether the change's scope calls for more than unit tests:
 the [Evaluations table](../../../docs/development.md#evaluations-cheapest-first), the kinds-of-change
