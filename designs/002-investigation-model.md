@@ -505,7 +505,7 @@ discrimination rather than confirmation.
 > [§4.1](007-knowledge-representation.md#41-capabilities)), and `open` prints the cheapest one per
 > open candidate. The coordinator's own tools are a triage subset of k8stools (`get_cluster_info`,
 > `get_namespace_health`, `get_workload_report`, `get_events`, `get_node_summaries`,
-> `get_log_pattern_summary`); the specialist has the full set, including logs. Asking the person is
+> `get_log_pattern_summary`, `get_namespaces`); the specialist has the full set, including logs. Asking the person is
 > an instruction in SKILL.md, not an action with a state behind it.
 
 The design: semantic actions are **documented procedures in `SKILL.md`**, not code. They are

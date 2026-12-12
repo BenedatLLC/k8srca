@@ -25,6 +25,10 @@ mcp:
         # one small result, so the coordinator can check a rate before and
         # after a change itself (design 012 §2 item 5).
         - get_log_pattern_summary
+        # One short line per namespace: an inventory question answered without
+        # a round trip through the investigator (#50). A listing of pods across
+        # namespaces is a sweep, and stays the investigator's.
+        - get_namespaces
       full: "*"
 
 agents:

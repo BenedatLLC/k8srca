@@ -240,7 +240,7 @@ Two agents run in one session (F4): a coordinator that reasons and a specialist 
 flowchart LR
     U["User question"] --> C
     subgraph session["One session, one sandbox"]
-        C["rca-coordinator<br/>Claude Sonnet 5, effort high<br/>skills: k8s-rca, cluster-architecture<br/>tools: triage group (6)"]
+        C["rca-coordinator<br/>Claude Sonnet 5, effort high<br/>skills: k8s-rca, cluster-architecture<br/>tools: triage group (7)"]
         S["k8s-investigator<br/>Claude Haiku 4.5<br/>no skills<br/>tools: every k8stools tool"]
         C -->|"self-contained brief:<br/>namespace, objects, patterns"| S
         S -->|"short report of findings,<br/>each citing its fact or result"| C
@@ -267,6 +267,7 @@ The coordinator's `triage` group (in [`k8srca.yaml`](../k8srca.yaml)):
 | `get_events` | Cluster events |
 | `get_node_summaries` | Node conditions and capacity |
 | `get_log_pattern_summary` | How often a pattern appears across a log's whole retained span, as one small result ([design 012](012-log-evidence.md)) |
+| `get_namespaces` | Every namespace, with its status and age: one short line each, so an inventory question needs no delegation ([#50](https://github.com/BenedatLLC/k8srca/issues/50)) |
 
 The two composite tools, `get_namespace_health` and `get_workload_report`, each replace several raw
 lookups, so the coordinator can answer most early questions in one or two calls.
@@ -607,7 +608,8 @@ mcp:
     timeout_s: 60
     groups:                              # routing labels, not permissions (§4.2)
       triage: [get_cluster_info, get_namespace_health, get_workload_report,
-               get_events, get_node_summaries, get_log_pattern_summary]
+               get_events, get_node_summaries, get_log_pattern_summary,
+               get_namespaces]
       full: "*"
 
 agents:
