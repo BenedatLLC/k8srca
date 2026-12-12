@@ -1,6 +1,6 @@
 ---
 name: design-review
-description: Review of a k8srca pull request that adds or changes a design (designs/NNN-*.md) or a plan (plans/NNN-*.md), posted to the PR as a comment for the person who approves it. Adds the design checklist, consistency with the other designs and the constitution, and the plan's measurement fields to the pr-review procedure. Use when asked to review a design or plan PR. Never approves or requests changes.
+description: Review of a k8srca pull request that adds a design (designs/NNN-*.md) or a plan (plans/NNN-*.md), or changes what one proposes or records, posted to the PR as a comment for the person who approves it. Adds the design checklist, consistency with the other designs and the constitution, and the plan's measurement fields to the pr-review procedure. Use when asked to review a design or plan PR. Never approves or requests changes.
 ---
 
 # Review a design or plan pull request
@@ -27,8 +27,10 @@ criteria live in:
 ## 1. Read before judging
 
 - The issue the design answers, and the evidence it cites: measurements, journal entries
-  (`docs/journal/`), incidents, other issues. Check that the evidence says what the design says
-  it does.
+  (`docs/journal/`), incidents, other issues. A design's account of its evidence is a set of
+  claims like a PR's ([pr-review §2](../pr-review/SKILL.md#2-say-what-the-change-does-and-check-what-it-claims)):
+  open each source it cites, check that it says what the design says it does, and put each in the
+  review's Claims checked table. A number quoted from a run must match the run.
 - The reference designs it touches ([001](../../../designs/001-architecture.md) to
   [003](../../../designs/003-operations.md)) and every design in its `related`, `replaces` and
   `waits_on` front matter.
