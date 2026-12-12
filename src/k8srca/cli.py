@@ -7,6 +7,7 @@ import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NoReturn
 
 import typer
 
@@ -759,10 +760,6 @@ def scenario_run(
     root: str = SCENARIO_ROOT,
     config: str = CONFIG,
     state_path: str = typer.Option(".k8srca/state.json", "--state"),
-    environment: str = typer.Option(None, "--environment",
-                                    help="Scenario environment id "
-                                         "(default: K8SRCA_SCENARIO_ENVIRONMENT_ID)"),
-    env_key_var: str = typer.Option("ANTHROPIC_TEST_ENVIRONMENT_KEY", "--env-key-var"),
     n: int = typer.Option(3, "--n",
                           help="Runs per scenario. 3 is what the regression rule reads "
                                "(004 §6.4): fewer runs meeting every diagnosis item than "
@@ -807,7 +804,7 @@ def scenario_run(
 
     from .scenario.model import discover
 
-    setup = _suite_setup(config, state_path, environment)
+    setup = _suite_setup(config, state_path)
     if no_review or light_reviewer is not None:
         update = ({"completeness": False, "answer": False, "light_reviewer": False} if no_review
                   else {"light_reviewer": light_reviewer})
@@ -825,7 +822,7 @@ def scenario_run(
     detail_path = _detail_path(RUN_DETAIL_DIR, stamp)
     runs, failures = _run_scenarios(
         [(sd.scenario.id, sd) for sd in found], n, setup,
-        env_key_var=env_key_var, workdir=Path(".k8srca/scenario"),
+        workdir=Path(".k8srca/scenario"),
         grader_model=grader_model, local_skills=_local_skill_paths(setup.cfg, local_skill),
         detail_path=detail_path, full=full, grades=grades, rubric=rubric)
 
@@ -874,28 +871,37 @@ class _SuiteSetup:
     k8stools_image: str
 
 
-def _suite_setup(config: str, state_path: str, environment: str | None) -> _SuiteSetup:
-    """What every scenario run needs before it spends anything, or exit saying what is missing."""
+def _suite_setup(config: str, state_path: str) -> _SuiteSetup:
+    """What every scenario run needs before it spends anything, or exit saying what is missing.
+
+    The test environment's ID and key both come from .env, never from an
+    option: the poller the run starts checks its state against .env's ID, so
+    an ID given any other way could not be served.
+    """
+    from . import environments as envs
     from .state import State
     from . import sandbox as sbx
 
     load_dotenv()
     cfg = _load(config)
-    env_id = environment or os.environ.get("K8SRCA_SCENARIO_ENVIRONMENT_ID", "").strip()
-    if not env_id:
-        typer.secho("FAIL  no scenario environment. Pass --environment or set "
-                    "K8SRCA_SCENARIO_ENVIRONMENT_ID in .env", fg="red", err=True)
-        raise typer.Exit(2)
+    state = State.load(Path(state_path))
+    try:
+        env_id = envs.environment_id(envs.TEST)
+        envs.environment_key(envs.TEST, env_id)
+        envs.check_distinct(env_id, os.environ.get(envs.PROD.id_var, "").strip(),
+                            state.environment_id)
+    except envs.EnvironmentConfigError as exc:
+        _environment_fail(exc)
     image = sbx.image_ref(cfg.sandbox.image)
     if not sbx.image_exists(image):
         typer.secho(f"FAIL  sandbox image {image} is not built "
                     "(uv run k8srca sandbox build)", fg="red", err=True)
         raise typer.Exit(2)
     k8stools_image = os.environ.get("K8SRCA_SCENARIO_K8STOOLS_IMAGE") or _k8stools_image()
-    return _SuiteSetup(cfg, State.load(Path(state_path)), env_id, image, k8stools_image)
+    return _SuiteSetup(cfg, state, env_id, image, k8stools_image)
 
 
-def _run_scenarios(labelled, n: int, setup: _SuiteSetup, *, env_key_var: str, workdir: Path,
+def _run_scenarios(labelled, n: int, setup: _SuiteSetup, *, workdir: Path,
                    grader_model, local_skills, detail_path: Path, full: bool,
                    grades: int | None = None, rubric: bool = False):
     """Run each (label, scenario) n times; return the runs and how many failed.
@@ -915,7 +921,7 @@ def _run_scenarios(labelled, n: int, setup: _SuiteSetup, *, env_key_var: str, wo
             try:
                 run = run_once(sd, setup.cfg, setup.state, environment_id=setup.env_id,
                                image=setup.k8stools_image, sandbox_image=setup.image,
-                               env_key_var=env_key_var, workdir=workdir,
+                               workdir=workdir,
                                grader_model=grader_model, local_skills=local_skills,
                                grades=grades, rubric=rubric)
             except BillingExhausted as exc:
@@ -1494,11 +1500,11 @@ def holdout_doctor(
     root: str = HOLDOUT_ROOT,
     config: str = CONFIG,
     state_path: str = typer.Option(".k8srca/state.json", "--state"),
-    env_key_var: str = typer.Option("ANTHROPIC_TEST_ENVIRONMENT_KEY", "--env-key-var"),
 ):
     """Check this machine can author and score a hold-out suite, before anything is spent."""
     import subprocess
 
+    from . import environments as envs
     from .scenario.holdout import HoldoutError, Manifest, check_suite_location
     from .state import State
     from . import sandbox as sbx
@@ -1509,6 +1515,15 @@ def holdout_doctor(
     def check(label: str, ok: bool | None, detail: str = "") -> None:
         results.append((label, ok, detail))
 
+    def check_env(label: str, fn) -> str | None:
+        try:
+            value = fn()
+        except envs.EnvironmentConfigError as exc:
+            check(label, False, str(exc))
+            return None
+        check(label, True, value if value and value.startswith("env_") else "")
+        return value
+
     try:
         check_suite_location(Path(root), REPO_ROOT)
         check("suite outside this repository", True, root)
@@ -1517,17 +1532,15 @@ def holdout_doctor(
     if (Path(root) / "holdout.yaml").exists():
         sealed = len(Manifest.load(Path(root)).entries)
         check("manifest", True, f"{sealed} sealed scenario(s)")
-    for var in ("ANTHROPIC_API_KEY", env_key_var):
-        check(f"{var} set", bool(os.environ.get(var, "").strip()),
-              "" if os.environ.get(var) else "in .env, from your own workspace")
+    check("ANTHROPIC_API_KEY set", bool(os.environ.get("ANTHROPIC_API_KEY", "").strip()),
+          "" if os.environ.get("ANTHROPIC_API_KEY") else "in .env, from your own workspace")
     state = State.load(Path(state_path))
-    env_id = os.environ.get("K8SRCA_SCENARIO_ENVIRONMENT_ID", "").strip()
-    check("scenario environment set", bool(env_id),
-          "" if env_id else "create one in the Console; K8SRCA_SCENARIO_ENVIRONMENT_ID in .env")
+    env_id = check_env("test environment set", lambda: envs.environment_id(envs.TEST))
     if env_id:
-        check("scenario environment is not production's", env_id != state.environment_id,
-              "" if env_id != state.environment_id else
-              "K8SRCA_SCENARIO_ENVIRONMENT_ID equals the production environment")
+        check_env(f"{envs.TEST.key_var} set", lambda: envs.environment_key(envs.TEST, env_id))
+        check_env("test environment is not production's",
+                  lambda: envs.check_distinct(env_id, os.environ.get(envs.PROD.id_var),
+                                              state.environment_id))
     check("k8srca sync has run", "k8s-rca" in state.skills and bool(state.agents),
           "" if "k8s-rca" in state.skills else f"no k8s-rca skill in {state_path}")
     try:
@@ -1659,8 +1672,6 @@ def holdout_calibrate(
     n: int = typer.Option(3, "--n", help="Runs per scenario"),
     config: str = CONFIG,
     state_path: str = typer.Option(".k8srca/state.json", "--state"),
-    environment: str = typer.Option(None, "--environment"),
-    env_key_var: str = typer.Option("ANTHROPIC_TEST_ENVIRONMENT_KEY", "--env-key-var"),
     grader_model: str = typer.Option(None, "--grader-model"),
     grades: int = typer.Option(3, "--grades",
                                help="Checklist gradings per answer, to measure agreement"),
@@ -1683,11 +1694,11 @@ def holdout_calibrate(
     suite = _holdout_suite(root)
     found = _holdout_scenarios(suite, scenario_ids)
     _holdout_lint_or_exit(found)
-    setup = _suite_setup(config, state_path, environment)
+    setup = _suite_setup(config, state_path)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     detail_path = _detail_path(suite / RUNS_DIR, stamp, "calibrate")
     runs, _ = _run_scenarios([(sd.scenario.id, sd) for sd in found], n, setup,
-                             env_key_var=env_key_var, workdir=suite / RUNS_DIR / "work",
+                             workdir=suite / RUNS_DIR / "work",
                              grader_model=grader_model, local_skills={},
                              detail_path=detail_path, full=True)
     if runs:
@@ -1752,8 +1763,6 @@ def holdout_score(
                                          "reads 3)"),
     config: str = CONFIG,
     state_path: str = typer.Option(".k8srca/state.json", "--state"),
-    environment: str = typer.Option(None, "--environment"),
-    env_key_var: str = typer.Option("ANTHROPIC_TEST_ENVIRONMENT_KEY", "--env-key-var"),
     allow_dirty: bool = typer.Option(False, "--allow-dirty",
                                      help="Score an agent with uncommitted changes "
                                           "(the report says so)"),
@@ -1787,9 +1796,9 @@ def holdout_score(
                     fg="red", err=True)
         raise typer.Exit(2)
     _holdout_lint_or_exit([sd for _, sd in sealed])
-    setup = _suite_setup(config, state_path, environment)
+    setup = _suite_setup(config, state_path)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    runs, _ = _run_scenarios(sealed, n, setup, env_key_var=env_key_var,
+    runs, _ = _run_scenarios(sealed, n, setup,
                              workdir=suite / RUNS_DIR / "work", grader_model=None,
                              local_skills={},
                              detail_path=_detail_path(suite / RUNS_DIR, stamp, "score"),
@@ -2090,6 +2099,7 @@ def worker_cmd(
     """
     import logging
 
+    from . import environments as envs
     from .state import State
     from .worker import runner
 
@@ -2097,16 +2107,12 @@ def worker_cmd(
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-5s %(message)s")
     cfg = _load(config)
     state = State.load(Path(state_path))
-    if not state.environment_id:
-        typer.secho("FAIL  no environment; run `k8srca sync` first", fg="red", err=True)
-        raise typer.Exit(2)
-    key = os.environ.get("ANTHROPIC_ENVIRONMENT_KEY", "").strip()
-    if not key:
-        typer.secho(
-            "FAIL  ANTHROPIC_ENVIRONMENT_KEY is not set.\n"
-            f"      Console -> Environments -> {state.environment_id} -> Generate environment key",
-            fg="red", err=True)
-        raise typer.Exit(2)
+    try:
+        environment_id = envs.environment_id(envs.PROD)
+        key = envs.environment_key(envs.PROD, environment_id)
+        envs.check_state(environment_id, state.environment_id, Path(state_path))
+    except envs.EnvironmentConfigError as exc:
+        _environment_fail(exc)
 
     manifests = {k: a.manifest for k, a in state.agents.items()} if check_manifest else None
     Path(workdir).mkdir(parents=True, exist_ok=True)
@@ -2128,9 +2134,9 @@ def worker_cmd(
         "      Use `k8srca poller` (one container per work item) against anything\n"
         "      you would mind the agent reaching.",
         fg="yellow")
-    typer.secho(f"worker starting: environment={state.environment_id} workdir={workdir}", fg="cyan")
+    typer.secho(f"worker starting: environment={environment_id} workdir={workdir}", fg="cyan")
     try:
-        asyncio.run(runner.run_forever(cfg, state.environment_id, key, workdir, manifests))
+        asyncio.run(runner.run_forever(cfg, environment_id, key, workdir, manifests))
     except runner.ManifestMismatch as exc:
         typer.secho(f"FAIL  {exc}", fg="red", err=True)
         raise typer.Exit(1) from exc
@@ -2146,8 +2152,9 @@ def poller_cmd(
     network: str = typer.Option(None, "--network",
                                 help="Docker network for spawned sandboxes "
                                      "(default: sandbox.network from k8srca.yaml)"),
-    env_key_var: str = typer.Option("ANTHROPIC_ENVIRONMENT_KEY", "--env-key-var",
-                                    help="Environment variable holding the environment key"),
+    environment: str = typer.Option("prod", "--environment",
+                                    help="Which environment to serve, from .env: prod, or "
+                                         "test (the scenario suite and the end-to-end test)"),
     image: str = typer.Option(None, "--image",
                               help="Sandbox image to spawn (default: derived from the "
                                    "working tree). Pin it when a caller has already "
@@ -2163,20 +2170,25 @@ def poller_cmd(
 
     import anthropic
 
+    from . import environments as envs
     from .state import State
     from .worker.poller import SpawnConfig, run
 
     load_dotenv()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     cfg = _load(config)
+    pair = envs.PAIRS.get(environment)
+    if pair is None:
+        typer.secho(f"FAIL  --environment is prod or test, not {environment!r}",
+                    fg="red", err=True)
+        raise typer.Exit(2)
     state = State.load(Path(state_path))
-    if not state.environment_id:
-        typer.secho("FAIL  no environment; run `k8srca sync` first", fg="red", err=True)
-        raise typer.Exit(2)
-    key = os.environ.get(env_key_var, "").strip()
-    if not key:
-        typer.secho(f"FAIL  {env_key_var} is not set", fg="red", err=True)
-        raise typer.Exit(2)
+    try:
+        environment_id = envs.environment_id(pair)
+        key = envs.environment_key(pair, environment_id)
+        envs.check_state(environment_id, state.environment_id, Path(state_path))
+    except envs.EnvironmentConfigError as exc:
+        _environment_fail(exc)
     if not Path(script).exists():
         typer.secho(f"FAIL  spawn script not found: {script}", fg="red", err=True)
         raise typer.Exit(2)
@@ -2185,12 +2197,11 @@ def poller_cmd(
     # would sit on the host that runs agent-authored bash (001 §3.1).
     client = anthropic.Anthropic(auth_token=key, api_key=None)
     # The spawn script hands the sandbox `ANTHROPIC_ENVIRONMENT_KEY`, and the
-    # sandbox must authenticate to the environment this poller serves. With
-    # `--env-key-var` naming another variable (the scenario suite's test
-    # environment), the script otherwise gets whatever `ANTHROPIC_ENVIRONMENT_KEY`
-    # holds: nothing, and the container exits before it starts, or production's
-    # key, which does not belong to this environment.
-    os.environ["ANTHROPIC_ENVIRONMENT_KEY"] = key
+    # sandbox must authenticate to the environment this poller serves. Set it
+    # from the pair being served: otherwise the script gets whatever that name
+    # holds, nothing (the container exits before it starts) or another
+    # environment's key.
+    os.environ[envs.SANDBOX_KEY_VAR] = key
     from . import sandbox as sbx
 
     image_ref = image or sbx.image_ref(cfg.sandbox.image)
@@ -2217,13 +2228,46 @@ def poller_cmd(
     spawn_cfg.workspaces.mkdir(parents=True, exist_ok=True)
     from . import runtime
     runtime.write(Path(state_path), "poller", state, image=spawn_cfg.image)
-    typer.secho(f"poller: environment={state.environment_id} image={spawn_cfg.image} "
+    typer.secho(f"poller: environment={environment_id} ({pair.name}) image={spawn_cfg.image} "
                 f"network={spawn_cfg.network} "
                 f"capabilities={','.join(spawn_cfg.capabilities)}", fg="cyan")
     try:
-        run(client, state.environment_id, spawn_cfg)
+        run(client, environment_id, spawn_cfg)
+    except anthropic.PermissionDeniedError as exc:
+        typer.secho(f"FAIL  {envs.refused_message(pair, environment_id, _api_error(exc))}",
+                    fg="red", err=True)
+        raise typer.Exit(2) from exc
     except KeyboardInterrupt:
         typer.secho("poller stopped", fg="yellow")
+
+
+def _production_state(cfg, state_path: str):
+    """The synced state, once .env and the last sync agree on the production environment.
+
+    For the commands that create production sessions: they use the ID the
+    last sync recorded, so it must be the one .env names (issue #61).
+    """
+    from . import environments as envs
+    from .state import State
+
+    state = State.load(Path(state_path))
+    try:
+        envs.check_state(envs.environment_id(envs.PROD), state.environment_id, Path(state_path))
+    except envs.EnvironmentConfigError as exc:
+        _environment_fail(exc)
+    if cfg.coordinator not in state.agents:
+        typer.secho("FAIL  not provisioned; run `k8srca sync` first", fg="red", err=True)
+        raise typer.Exit(2)
+    return state
+
+
+def _api_error(exc: Exception) -> str:
+    """An API error's own message and request id, without the traceback."""
+    body = getattr(exc, "body", None)
+    error = body.get("error") if isinstance(body, dict) else None
+    message = error.get("message") if isinstance(error, dict) else None
+    request_id = getattr(exc, "request_id", None)
+    return (message or str(exc)) + (f", request {request_id}" if request_id else "")
 
 
 @app.command("session")
@@ -2238,14 +2282,10 @@ def session_cmd(
     import anthropic
 
     from . import session as session_mod
-    from .state import State
 
     load_dotenv()
     cfg = _load(config)
-    state = State.load(Path(state_path))
-    if not state.environment_id or cfg.coordinator not in state.agents:
-        typer.secho("FAIL  not provisioned; run `k8srca sync` first", fg="red", err=True)
-        raise typer.Exit(2)
+    state = _production_state(cfg, state_path)
 
     client = anthropic.Anthropic()
     if resume:
@@ -2314,26 +2354,33 @@ def timing_cmd(
     typer.echo(render(build(events), int(cost) if cost else None))
 
 
-def _environment_key_hint(environment_id: str | None, previous_id: str | None,
-                          key: str) -> str:
-    """What `sync` says about the environment key: what is owed, or that nothing is.
+def _environment_fail(exc: Exception) -> NoReturn:
+    """Stop a command on a missing or misconfigured environment (issue #61)."""
+    typer.secho(f"FAIL  {exc}", fg="red", err=True)
+    raise typer.Exit(2) from exc
 
-    A key belongs to one environment and we cannot tell from the key which, so
-    a key that is set is taken as good unless this sync made a new environment:
-    then the key in .env is the old environment's and has to be replaced.
-    The all-clear names only what was checked: that the key is set, not that it
-    is this environment's, and not the rest of .env (`k8srca status` covers that).
+
+def _environment_key_hint(environment_id: str, previous_id: str | None, key: str) -> str:
+    """What `sync` says about the production environment key: what is owed, or that nothing is.
+
+    A key belongs to one environment and cannot be checked against it without
+    polling, which can claim real work. So a key that is set is taken as good
+    unless the environment changed since the last sync, when the key may be the
+    old one's. The all-clear names only what was checked: that the key is set,
+    not that it is this environment's (the poller's first poll checks that).
     """
+    from .environments import PROD
+
     if not key.strip():
-        return ("Next: open the environment in the Console and generate an environment key,\n"
-                "  then set ANTHROPIC_ENVIRONMENT_KEY in .env.\n"
+        return ("Next: in the Anthropic Console, open the environment, choose Generate\n"
+                f"  environment key, and put the key in .env as {PROD.key_var}.\n"
                 f"  Environment: {environment_id}")
     if previous_id and environment_id != previous_id:
-        return ("Next: this sync created a new environment, so the ANTHROPIC_ENVIRONMENT_KEY\n"
-                "  in .env belongs to the old one. Generate a key for the new environment\n"
-                "  in the Console and replace it.\n"
+        return (f"Next: the environment changed since the last sync, so check that\n"
+                f"  {PROD.key_var} was generated for the new one. A running poller\n"
+                "  still serves the old one: restart it.\n"
                 f"  Environment: {environment_id} (was {previous_id})")
-    return (f"ANTHROPIC_ENVIRONMENT_KEY is already set and the environment is unchanged "
+    return (f"{PROD.key_var} is set and the environment is unchanged "
             f"({environment_id}): nothing to do in .env.")
 
 
@@ -2345,17 +2392,24 @@ def sync_cmd(
 ):
     """Apply k8srca.yaml to the Anthropic control plane.
 
-    Creates the self-hosted environment and each agent on first run; on later
-    runs updates agents in place, which produces a new version. Sessions pin
-    their version at creation, so in-flight investigations are unaffected.
+    Uses the environment ANTHROPIC_PROD_ENVIRONMENT_ID names, and never creates
+    one. Creates each agent on first run; on later runs updates agents in
+    place, which produces a new version. Sessions pin their version at
+    creation, so in-flight investigations are unaffected.
     """
     import anthropic
 
+    from . import environments as envs
     from . import sync as sync_mod
     from .state import State
 
     load_dotenv()
     cfg = _load(config)
+    try:
+        envs.require_current_names()
+        environment_id = None if dry_run else envs.environment_id(envs.PROD)
+    except envs.EnvironmentConfigError as exc:
+        _environment_fail(exc)
 
     absent = sync_mod.missing_skills(cfg)
     if absent:
@@ -2403,7 +2457,11 @@ def sync_cmd(
 
     previous_environment_id = state.environment_id
     try:
-        state.environment_id = sync_mod.ensure_environment(client, cfg, state, log)
+        state.environment_id = sync_mod.ensure_environment(
+            client, cfg, environment_id, previous_environment_id, log)
+    except envs.EnvironmentConfigError as exc:
+        _environment_fail(exc)
+    try:
         sync_mod.upload_skills(client, cfg, state, log)
         # Re-plan so agents reference the versions just uploaded.
         planned = asyncio.run(sync_mod.plan(cfg, state.skills))
@@ -2419,8 +2477,171 @@ def sync_cmd(
     typer.secho(f"\nstate written to {state_path}", fg="green")
     hint = _environment_key_hint(
         state.environment_id, previous_environment_id,
-        os.environ.get("ANTHROPIC_ENVIRONMENT_KEY", ""))
+        os.environ.get(envs.PROD.key_var, ""))
     typer.echo(f"\n{hint}")
+
+
+check_app = typer.Typer(no_args_is_help=True, help="Live checks that spend money")
+app.add_typer(check_app, name="check")
+
+
+@check_app.command("prod")
+def check_prod(
+    config: str = CONFIG,
+    state_path: str = typer.Option(".k8srca/state.json", "--state"),
+    timeout: int = typer.Option(600, "--timeout", help="Seconds to wait for each turn"),
+    remote_poller: bool = typer.Option(False, "--remote-poller",
+                                       help="The poller runs on another host: do not look "
+                                            "for it on this one"),
+):
+    """Ask production one question and a follow-up, to prove it is wired up (one short session).
+
+    Checks first, spending nothing: .env names the production environment and
+    the last sync used it, a poller is running and current, and k8stools can
+    reach the cluster. Then drives the real orchestrator with Slack replaced
+    by a recorder, so nothing is posted. Needs ANTHROPIC_API_KEY.
+    """
+    import tempfile
+
+    import anthropic
+
+    from . import bringup, prodcheck
+    from . import session as session_mod
+    from .slack.app import Orchestrator
+    from .slack.sessions import SessionStore
+
+    load_dotenv()
+    cfg = _load(config)
+    state = _production_state(cfg, state_path)
+
+    steps = [bringup.environment_step(Path(state_path))]
+    if not remote_poller:
+        pollers = bringup.running("poller")
+        steps.append(bringup.Step(
+            "poller", bool(pollers),
+            bringup.describe(pollers, "running")[0] if pollers else
+            "not running on this host -- start `uv run k8srca poller`, or pass "
+            "--remote-poller if it runs elsewhere"))
+        steps += bringup.staleness_steps(cfg, poller=bool(pollers), orchestrator=False,
+                                         state_path=Path(state_path))
+    steps.append(bringup.cluster_reachable(cfg))
+    for step in steps:
+        mark = "ok  " if step.ok else "FAIL"
+        typer.secho(f"{mark}  {step.name:20} {step.detail}", fg="green" if step.ok else "red")
+    if not all(step.ok for step in steps):
+        typer.secho("\nnot checked: fix the above first (nothing was spent)", fg="red", err=True)
+        raise typer.Exit(2)
+
+    with tempfile.TemporaryDirectory(prefix="k8srca-check-") as tmp:
+        store = SessionStore(Path(tmp) / "sessions.db")
+        orch = Orchestrator(cfg, state, SlackSettings(socket_mode_token="unused",
+                                                      bot_token="unused"),
+                            store, os.environ.get("K8SRCA_WORKSPACE_ID"), max_concurrent=1)
+        typer.secho(f"\nasking production ({state.environment_id}): {prodcheck.QUESTION}",
+                    fg="cyan")
+        result = prodcheck.run(orch, store, timeout=timeout)
+
+    for label, turn in (("first turn", result.first), ("follow-up", result.follow_up)):
+        if turn.text:
+            typer.echo(f"  {label:10} {turn.seconds:5.1f}s  {turn.text[:160]}")
+    session_id = result.first.session_id
+    if session_id:
+        cost = None
+        try:
+            usage = anthropic.Anthropic().beta.sessions.retrieve(session_id).usage
+            cost = getattr(getattr(usage, "list_cost", None), "amount", None)
+        except Exception:  # noqa: BLE001 - the cost is a courtesy, not the check
+            pass
+        typer.echo(f"  session    {session_id}"
+                   + (f"  ${int(cost) / 100:.2f}" if cost is not None else ""))
+        typer.echo(f"  {session_mod.console_url(session_id, os.environ.get('K8SRCA_WORKSPACE_ID'))}")
+    if not result.ok:
+        for failure in result.failures:
+            typer.secho(f"FAIL  {failure}", fg="red", err=True)
+        raise typer.Exit(1)
+    typer.secho("\nproduction answered both turns in one session", fg="green")
+
+
+env_app = typer.Typer(no_args_is_help=True, help="The .env file")
+app.add_typer(env_app, name="env")
+
+
+@env_app.command("migrate")
+def env_migrate(
+    write: bool = typer.Option(False, "--write",
+                               help="Write the change (after saving .env.bak). Without it, "
+                                    "only show it."),
+    prod_environment_id: str = typer.Option(None, "--prod-environment-id",
+                                            help="The production environment's ID, if not "
+                                                 "the one state.json records"),
+    env_file: str = typer.Option(".env", "--env-file"),
+    state_path: str = typer.Option(".k8srca/state.json", "--state"),
+):
+    """Rename .env's environment variables to the production and test pairs (issue #61).
+
+    ANTHROPIC_ENVIRONMENT_KEY becomes ANTHROPIC_PROD_ENVIRONMENT_KEY,
+    K8SRCA_SCENARIO_ENVIRONMENT_ID becomes ANTHROPIC_TEST_ENVIRONMENT_ID, and
+    ANTHROPIC_PROD_ENVIRONMENT_ID is added. The ID is proposed from state.json
+    and written only once you confirm it, because the last sync's environment
+    is not always the one the key was generated for.
+    """
+    from . import envmigrate
+    from .state import State
+
+    path = Path(env_file)
+    if not path.exists():
+        typer.secho(f"FAIL  {path} does not exist", fg="red", err=True)
+        raise typer.Exit(2)
+    load_dotenv(path)   # ANTHROPIC_API_KEY, to describe the proposed environment
+    result = envmigrate.plan(path.read_text(),
+                             state_environment=State.load(Path(state_path)).environment_id,
+                             given_prod_id=prod_environment_id)
+    for problem in result.problems:
+        typer.secho(f"FAIL  {problem}", fg="red", err=True)
+    if result.problems:
+        raise typer.Exit(2)
+    for note in result.notes:
+        typer.secho(f"note  {note}", fg="yellow")
+    if not result.needed:
+        typer.secho(f"{path} already uses the current names: nothing to migrate", fg="green")
+        return
+    for change in result.changes:
+        typer.echo(f"  {change}")
+    if not write:
+        typer.secho("\ndry run: nothing changed. Run again with --write.", fg="yellow")
+        return
+
+    if result.prod_id_source == "state.json":
+        typer.echo(f"\n{envmigrate.PROD.id_var} will be {result.prod_id}, "
+                   f"the environment the last sync used:")
+        typer.echo(f"  {_describe_environment(result.prod_id)}")
+        typer.echo(f"Check that {envmigrate.PROD.key_var} was generated for it.")
+        if not typer.confirm("Use this environment for production?", default=False):
+            typer.secho("nothing written. Pass --prod-environment-id to choose another.",
+                        fg="yellow")
+            raise typer.Exit(1)
+
+    backup = path.with_name(path.name + ".bak")
+    if backup.exists():
+        typer.secho(f"FAIL  {backup} already exists; move it away first", fg="red", err=True)
+        raise typer.Exit(2)
+    backup.write_text(path.read_text())
+    backup.chmod(path.stat().st_mode)
+    path.write_text(result.text)
+    typer.secho(f"\n{path} migrated; the previous version is {backup}", fg="green")
+
+
+def _describe_environment(environment_id: str) -> str:
+    """An environment's name and creation date, to recognise it by, or why they are unknown."""
+    import anthropic
+
+    try:
+        env = anthropic.Anthropic().beta.environments.retrieve(environment_id)
+    except Exception as exc:  # noqa: BLE001 - shown to the user, who decides
+        return f"{environment_id}: could not look it up ({type(exc).__name__}: {exc})"
+    archived = ", ARCHIVED" if getattr(env, "archived_at", None) else ""
+    return (f"{env.id}: name {getattr(env, 'name', None)!r}, "
+            f"created {getattr(env, 'created_at', 'unknown')}{archived}")
 
 
 @slack_app.command("run")
@@ -2438,16 +2659,12 @@ def slack_run(
 
     from .slack.app import run as run_orchestrator
     from .slack.sessions import SessionStore
-    from .state import State
 
     load_dotenv()
     logging.basicConfig(level=logging.INFO,
                         format="%(asctime)s %(levelname)-5s %(name)s %(message)s")
     cfg = _load(config)
-    state = State.load(Path(state_path))
-    if not state.environment_id or cfg.coordinator not in state.agents:
-        typer.secho("FAIL  not provisioned; run `k8srca sync` first", fg="red", err=True)
-        raise typer.Exit(2)
+    state = _production_state(cfg, state_path)
     try:
         settings = SlackSettings.from_env()
     except MissingCredential as exc:

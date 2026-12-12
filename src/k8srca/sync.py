@@ -137,18 +137,40 @@ def read_system_prompt(agent: AgentConfig) -> str | None:
     return text or None
 
 
-def ensure_environment(client: Anthropic, cfg: Config, state: State, log) -> str:
-    if state.environment_id:
-        try:
-            env = client.beta.environments.retrieve(state.environment_id)
-            log(f"environment  {env.id} (existing)")
-            return env.id
-        except Exception as exc:  # noqa: BLE001
-            log(f"environment  {state.environment_id} unusable ({exc}); creating a new one")
-    env = client.beta.environments.create(
-        name="k8srca", config={"type": cfg.environment.type}
-    )
-    log(f"environment  {env.id} (created, {cfg.environment.type})")
+def ensure_environment(client: Anthropic, cfg: Config, environment_id: str,
+                       previous_id: str | None, log) -> str:
+    """Check that the environment .env names exists, is usable, and is the configured type.
+
+    Never creates one (issue #61). Creating one here used to follow any
+    failure to retrieve the cached ID, a network error included, and the new
+    environment left the key in .env belonging to another one.
+    """
+    import anthropic
+
+    from .environments import PROD, EnvironmentConfigError
+
+    try:
+        env = client.beta.environments.retrieve(environment_id)
+    except anthropic.NotFoundError as exc:
+        raise EnvironmentConfigError(
+            f"environment {environment_id} ({PROD.id_var}) was not found. Check the ID, or "
+            f"create a self-hosted environment in the Anthropic Console (Environments) and "
+            f"put its ID in .env as {PROD.id_var}.") from exc
+    except Exception as exc:  # noqa: BLE001 - stop on anything; never fall back to creating
+        raise EnvironmentConfigError(
+            f"could not retrieve environment {environment_id}: {exc}") from exc
+    if getattr(env, "archived_at", None):
+        raise EnvironmentConfigError(
+            f"environment {environment_id} ({PROD.id_var}) is archived. Create a self-hosted "
+            f"environment in the Anthropic Console (Environments) and put its ID in .env as "
+            f"{PROD.id_var}, with a key generated for it as {PROD.key_var}.")
+    kind = getattr(getattr(env, "config", None), "type", None)
+    if kind and kind != cfg.environment.type:
+        raise EnvironmentConfigError(
+            f"environment {environment_id} is {kind}, but k8srca.yaml expects "
+            f"{cfg.environment.type}.")
+    was = f", was {previous_id} in state.json" if previous_id and previous_id != env.id else ""
+    log(f"environment  {env.id} ({getattr(env, 'name', '') or 'unnamed'}{was})")
     return env.id
 
 

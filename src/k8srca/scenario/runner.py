@@ -271,10 +271,14 @@ class Poller:
             self.process.kill()
 
 
-def start_poller(state_path: Path, *, network: str, env_key_var: str,
-                 log: Path, sandbox_image: str | None = None,
+def start_poller(state_path: Path, *, network: str, log: Path,
+                 environment: str = "test", sandbox_image: str | None = None,
                  env: dict[str, str] | None = None) -> Poller:
-    """Run `k8srca poller` against the scenario environment and network.
+    """Run `k8srca poller` against the test environment and the given network.
+
+    `environment` names the pair in .env the poller serves (issue #61). The
+    state at `state_path` must record that pair's environment ID: the poller
+    refuses to serve one .env does not name.
 
     `sandbox_image` is passed explicitly rather than left for the poller to
     derive. The tag is a hash of the working tree, the poller is a fresh
@@ -285,7 +289,7 @@ def start_poller(state_path: Path, *, network: str, env_key_var: str,
     log.parent.mkdir(parents=True, exist_ok=True)
     handle = log.open("wb")
     argv = ["uv", "run", "k8srca", "poller", "--state", str(state_path),
-            "--network", network, "--env-key-var", env_key_var]
+            "--network", network, "--environment", environment]
     if sandbox_image:
         argv += ["--image", sandbox_image]
     proc = subprocess.Popen(argv, stdout=handle, stderr=subprocess.STDOUT,
@@ -579,7 +583,7 @@ def run_session(client: Any, cfg: Config, state: State, question: str, run: "Run
 
 
 def run_once(sd: ScenarioDir, cfg: Config, state: State, *, environment_id: str,
-             image: str, env_key_var: str, workdir: Path,
+             image: str, workdir: Path,
              sandbox_image: str | None = None,
              grader_model: str | None = None, grades: int | None = None,
              local_skills: dict[str, Path] | None = None, rubric: bool = False) -> Run:
@@ -591,8 +595,9 @@ def run_once(sd: ScenarioDir, cfg: Config, state: State, *, environment_id: str,
     api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not api_key:
         raise RunError("ANTHROPIC_API_KEY is not set; the runner creates sessions")
-    if not os.environ.get(env_key_var, "").strip():
-        raise RunError(f"{env_key_var} is not set; the scenario poller needs it")
+    from ..environments import TEST
+    if not os.environ.get(TEST.key_var, "").strip():
+        raise RunError(f"{TEST.key_var} is not set; the scenario poller needs it")
     if environment_id == state.environment_id:
         raise RunError(
             "the scenario environment is the production environment; the "
@@ -644,7 +649,6 @@ def run_once(sd: ScenarioDir, cfg: Config, state: State, *, environment_id: str,
         run.setup_log = lines
 
         poller = start_poller(state_path, network=sources.NETWORK,
-                              env_key_var=env_key_var,
                               log=scenario_dir / "poller.log",
                               sandbox_image=sandbox_image, env=metrics_env)
         try:

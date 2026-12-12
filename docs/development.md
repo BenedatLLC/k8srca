@@ -82,7 +82,8 @@ uv run pytest                 # hermetic: no credentials, cluster or network
   scenario was re-recorded since you fetched it, the fetch fails and names the stale files;
   `uv run k8srca scenario fetch --replace` fetches the pinned ones over them.
 - Two suites are opt-in because they are not hermetic: `tests/test_live_mcp.py` against a running
-  MCP server, and `tests/test_e2e_slack.py`, which runs real sessions and costs money. One more
+  MCP server, and `tests/test_e2e_slack.py`, which runs real sessions in the test environment
+  (it starts its own poller for it) and costs money. One more
   test is opt-in because it needs Docker, though no cluster or credentials:
   `test_a_tiny_capture_replays_through_a_real_prometheus` in `tests/test_scenario_metrics.py`
   serves a block built from a metrics capture from a real Prometheus container (set
@@ -117,8 +118,10 @@ How to read a live run:
   `scenario compare` says so.
 - `--local-skill k8s-rca` runs the skill from your working tree, so you can measure a change
   before it is synced to production.
-- Scenario runs use their own Managed Agents environment (`ANTHROPIC_TEST_ENVIRONMENT_KEY`), never
-  production's.
+- Scenario runs, the hold-out kit and the end-to-end test use the test environment
+  (`ANTHROPIC_TEST_ENVIRONMENT_ID` and `_KEY` in `.env`), never production's: the commands stop
+  when the two IDs are equal. `uv run k8srca check prod` is the one live check of production
+  itself: a question and a follow-up through the orchestrator, one short session.
 - Do not read or run anything held out
   ([constitution P4](constitution.md#p4-hold-out-tests-stay-unread)).
 

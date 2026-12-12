@@ -168,7 +168,7 @@ class TestPollerImagePinning:
 
         monkeypatch.setattr(subprocess, "Popen", fake_popen)
         runner.start_poller(tmp_path / "state.json", network="net",
-                            env_key_var="KEY", log=tmp_path / "poller.log", **kw)
+                            log=tmp_path / "poller.log", **kw)
         return seen["argv"]
 
     def test_a_pinned_image_is_passed_through(self, monkeypatch, tmp_path):
@@ -183,7 +183,7 @@ class TestPollerImagePinning:
     def test_the_scenario_environment_and_network_are_passed(self, monkeypatch, tmp_path):
         argv = self._argv(monkeypatch, tmp_path)
         assert argv[argv.index("--network") + 1] == "net"
-        assert argv[argv.index("--env-key-var") + 1] == "KEY"
+        assert argv[argv.index("--environment") + 1] == "test"
 
 
 class TestGraderVersioning:

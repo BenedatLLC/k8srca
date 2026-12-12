@@ -95,7 +95,10 @@ src/k8srca/
   cli.py           - the `k8srca` command line
   config.py        - k8srca.yaml schema (pydantic)
   settings.py      - secrets from .env; scrub_environment for the worker
-  sync.py          - control plane: skills, agents, environment
+  sync.py          - control plane: skills, agents, checking the environment .env names
+  environments.py  - the production and test environment pairs in .env, and their checks (#61)
+  envmigrate.py    - `k8srca env migrate`: .env from the old names to the pairs
+  prodcheck.py     - `k8srca check prod`: a question and a follow-up through production
   state.py         - resolved control-plane IDs, written by sync (.k8srca/state.json, gitignored)
   runtime.py       - what each long-running process loaded at start, so `status` can tell stale
   sandbox.py       - identifying the sandbox image by its contents, not its tag
@@ -146,7 +149,9 @@ uv run k8srca eval arch --judge  # also check its docs against the cluster (~$0.
 uv run k8srca eval arch --model claude-opus-5  # synthesise the wiki, score kinds (~$1/case, cached)
 uv run kubewiki build --config kubewiki.yaml   # kubewiki standalone: build a wiki (packages/kubewiki); --model to synthesise
 uv run kubewiki check <wiki-dir>               # its deterministic checks
-uv run k8srca poller        # one sandbox container per work item (production)
+uv run k8srca poller        # one sandbox container per work item (production; --environment test for test runs)
+uv run k8srca check prod    # a question and a follow-up through production (~1 short session)
+uv run k8srca env migrate   # rename an older .env's environment variables; --write to apply
 uv run k8srca worker        # in-process worker (development only -- no isolation)
 uv run k8srca slack run     # the Slack orchestrator
 uv run k8srca timing        # break down a session's latency
@@ -183,10 +188,11 @@ build the small synthetic architectures they need in code (`sample()` in
 Two suites are not hermetic and are skipped unless asked for:
 `tests/test_live_mcp.py`, against a running MCP server (set
 `K8SRCA_TEST_MCP_URL`), and `tests/test_e2e_slack.py`, which drives real
-sessions against a real cluster and costs real money:
+sessions against a real cluster and costs real money. It runs in the test
+environment and starts its own poller for it:
 
 ```bash
-# needs `k8srca up`, `k8srca sync`, and `k8srca poller` running
+# needs `k8srca up`, `k8srca sync`, and the test pair in .env
 K8SRCA_TEST_LIVE=1 uv run pytest tests/test_e2e_slack.py -v -s
 ```
 
@@ -223,5 +229,11 @@ is reverted, so keep them that way rather than relaxing them into smoke tests
   silent in the first place.
 - **Site-specific values live in `.env`, not `k8srca.yaml`.** Tunnel host and
   remote endpoint are infrastructure topology.
+- **Nothing creates a Managed Agents environment.** Each one is created in the
+  Console and named in `.env` with its key, one pair for production
+  (`ANTHROPIC_PROD_ENVIRONMENT_*`) and one for test runs
+  (`ANTHROPIC_TEST_ENVIRONMENT_*`). A key works for one environment only; a key
+  for another shows as the poller exiting on its first poll, naming both.
+  Inside the sandbox the key is still `ANTHROPIC_ENVIRONMENT_KEY`.
 - **Port 8000** is the k8stools container. k8stools' own test suite binds the
   same port and will silently talk to the container instead.

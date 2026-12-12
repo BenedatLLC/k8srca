@@ -22,7 +22,7 @@ not_built:
 waits_on: []
 replaces: []
 related: ["002", "003", "005", "010"]
-last_updated: 2026-12-02
+last_updated: 2026-12-11
 ---
 
 # 001 — Architecture
@@ -666,7 +666,7 @@ flowchart TB
     A["Load and validate k8srca.yaml<br/>(one level of delegation, roster names)"] --> B["Connect to each MCP server, list tools,<br/>resolve each agent's groups, apply prefixes,<br/>check schemas and name collisions,<br/>compute per-agent manifest hashes"]
     B --> DR{"--dry-run?"}
     DR -->|yes| P["Print the plan, write nothing"]
-    DR -->|no| E["Create the self-hosted environment if absent"]
+    DR -->|no| E["Retrieve the environment .env names<br/>(ANTHROPIC_PROD_ENVIRONMENT_ID);<br/>stop if it is unset, missing, archived<br/>or not self-hosted. Never create one"]
     E --> U["Upload each skill bundle that changed<br/>(version referenced as 'latest')"]
     U --> AG["Create or update agents: specialists first,<br/>then the coordinator that rosters them"]
     AG --> S["Write ids and versions to .k8srca/state.json"]
@@ -674,6 +674,15 @@ flowchart TB
 
 Points worth knowing:
 
+- **`sync` never creates an environment.** Each environment's ID and its key are set together
+  in `.env`, one pair for production and one for the test runs (§8.6), and a person creates the
+  environment in the Anthropic Console. A key is valid for one environment only, so keeping the
+  pair together is what keeps them matched. `sync` used to create an environment whenever it
+  could not retrieve the one it had cached, a network error included; the new environment left
+  the key in `.env` belonging to another one, which showed only as the poller's 403
+  ([#61](https://github.com/BenedatLLC/k8srca/issues/61)). `sync` records the ID it used in
+  `.k8srca/state.json`, and the poller, the orchestrator and `status` stop when `.env` names a
+  different one ([environments.py](../src/k8srca/environments.py)).
 - **`sync` does not build the skills.** Run `k8srca kb build` and `k8srca arch build` first. If a
   skill directory is missing, `sync` warns and syncs the agents without it.
 - **Order matters.** A roster entry refers to a specialist by id and version, so specialists are
@@ -718,9 +727,12 @@ diagnostic:
 `up` does not start the poller, the orchestrator or promtools. The poller and orchestrator run as
 systemd user units (`systemd/install.sh`).
 
-`k8srca status` reports all of the above plus the poller, the orchestrator, a live k8stools query,
+`k8srca status` reports all of the above plus the production environment (named in `.env`, with
+a key, and the one the last `sync` used), the poller, the orchestrator, a live k8stools query,
 the egress rules (§8.3) and boot persistence (systemd user units, which need lingering enabled). It
 answers the question "will a Slack mention be answered?". `k8srca down` stops what `up` started.
+`k8srca check prod` goes one step further and spends one short session: it asks production a
+question and a follow-up through the real orchestrator, with Slack replaced by a recorder.
 
 ---
 
@@ -1087,13 +1099,21 @@ the only reliable control.
 | Secret | Held by | Never present in |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` (organisation-wide) | Orchestrator only | The poller's environment, the sandbox |
-| `ANTHROPIC_ENVIRONMENT_KEY` | Poller, passed to each sandbox | The orchestrator |
+| `ANTHROPIC_PROD_ENVIRONMENT_KEY`, `ANTHROPIC_TEST_ENVIRONMENT_KEY` | The poller serving that environment, which passes it to each sandbox as `ANTHROPIC_ENVIRONMENT_KEY` | The orchestrator |
 | `ANTHROPIC_WORK_SECRET` | Per work item, passed to that sandbox only | Images, shared volumes, logs |
 | Slack bot and app tokens | Orchestrator only | The sandbox |
 | Kubeconfig | k8stools container only | The sandbox, the orchestrator |
 
 Anthropic cannot revoke a leaked environment key quickly (rotation is manual), so protect it
 accordingly.
+
+Each key sits in `.env` next to its environment's ID (`ANTHROPIC_PROD_ENVIRONMENT_ID`,
+`ANTHROPIC_TEST_ENVIRONMENT_ID`), because a key is valid for one environment only. Whether a key
+belongs to its environment cannot be checked without polling that environment, and a poll can
+claim real work, so a mismatched pair shows when the poller starts: it exits saying which key the
+API refused for which environment. The in-process worker scrubs both keys, and the sandbox's own
+name for its key, from the environment agent-written bash inherits (`settings.SCRUB`; a test
+fails when a secret in `.env.example` is missing from it).
 
 ---
 

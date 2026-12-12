@@ -5,11 +5,17 @@ multi-session check: three questions arrive at once, three sandbox containers
 come up, each Slack thread gets its own answer, and follow-ups continue the
 sessions they belong to rather than starting new ones.
 
+It runs in the test environment (ANTHROPIC_TEST_ENVIRONMENT_ID and _KEY in
+.env), never production's, so it neither spends on production's queue nor
+races a production poller for its sessions (issue #61). It starts its own
+poller for that environment on the live sandbox network, so its tools reach
+the k8stools `k8srca up` started and the cluster behind it. Production is
+checked by `uv run k8srca check prod` instead.
+
 Prerequisites, all of which must already be true:
 
     uv run k8srca up        # network, tunnel, kubeconfig, k8stools
-    uv run k8srca sync      # .k8srca/state.json
-    uv run k8srca poller    # in another terminal
+    uv run k8srca sync      # .k8srca/state.json: the agents the sessions use
 
 Then:
 
@@ -37,17 +43,20 @@ from fakes import FakeSlack
 pytestmark = pytest.mark.live
 
 if os.environ.get("K8SRCA_TEST_LIVE") != "1":
-    pytest.skip("set K8SRCA_TEST_LIVE=1 (spends money, needs a cluster and a running poller)",
-                allow_module_level=True)
+    pytest.skip("set K8SRCA_TEST_LIVE=1 (spends money, needs a cluster and the test "
+                "environment)", allow_module_level=True)
 
 import anthropic  # noqa: E402
 
 from k8srca import config as config_mod  # noqa: E402
+from k8srca import environments as envs  # noqa: E402
 from k8srca.settings import SlackSettings, load_dotenv  # noqa: E402
 
 # The CLI reads .env itself; this module must too, or the API key is missing.
 # Only here, past the opt-in skip: the hermetic suite never sees credentials.
-load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+DOTENV = Path(__file__).resolve().parents[1] / ".env"
+load_dotenv(DOTENV)
+from k8srca.scenario.runner import start_poller  # noqa: E402
 from k8srca.slack.app import Orchestrator  # noqa: E402
 from k8srca.slack.sessions import SessionStore  # noqa: E402
 from k8srca.state import State  # noqa: E402
@@ -95,9 +104,36 @@ def transcript(tmp_path_factory):
     state = State.load(Path(".k8srca/state.json"))
     if not state.environment_id or not state.agents:
         pytest.skip("no .k8srca/state.json -- run `uv run k8srca sync` first")
+    # The repository's .env, by path: the hermetic suite's fixture points the
+    # default elsewhere.
+    try:
+        test_id = envs.environment_id(envs.TEST, DOTENV)
+        envs.environment_key(envs.TEST, test_id, DOTENV)
+        envs.check_distinct(test_id, os.environ.get(envs.PROD.id_var), state.environment_id)
+    except envs.EnvironmentConfigError as exc:
+        pytest.fail(str(exc))
+
+    # Production's agents, in the test environment: agents belong to no
+    # environment, and a session names the one it runs in.
+    work = tmp_path_factory.mktemp("live")
+    test_state = State(environment_id=test_id, agents=state.agents, skills=state.skills,
+                       config_rev=state.config_rev)
+    state_path = work / "state.json"
+    test_state.save(state_path)
 
     cfg = config_mod.load("k8srca.yaml")
-    store = SessionStore(tmp_path_factory.mktemp("live") / "sessions.db")
+    poller = start_poller(state_path, network=cfg.sandbox.network, environment="test",
+                          log=work / "poller.log")
+    try:
+        return _drive(cfg, test_state, work)
+    finally:
+        poller.stop()
+        print(f"test poller log: {work / 'poller.log'}")
+
+
+def _drive(cfg, state, work):
+    """Both rounds of questions through the orchestrator, and what they produced."""
+    store = SessionStore(work / "sessions.db")
     orch = Orchestrator(cfg, state,
                         SlackSettings(socket_mode_token="unused", bot_token="unused"),
                         store, max_concurrent=4)
@@ -167,7 +203,8 @@ class TestConcurrentInvestigations:
         sampler = transcript["sampler"]
         if not shutil.which("docker"):
             pytest.skip("no docker client on this host")
-        assert sampler.names, "no sandbox container was ever seen -- is the poller running?"
+        assert sampler.names, ("no sandbox container was ever seen -- see the test poller's "
+                               "log, printed above")
         assert sampler.peak > 1, (
             f"only ever {sampler.peak} container(s); the poller is serialising spawns")
 

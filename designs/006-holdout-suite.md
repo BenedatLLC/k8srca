@@ -19,7 +19,7 @@ waits_on:
   - "the owner's decision to hand it over"
 replaces: []
 related: ["004", "010", "014"]
-last_updated: 2026-11-15
+last_updated: 2026-12-11
 ---
 
 # 006 — Hold-out suite
@@ -157,8 +157,8 @@ hold-out in four ways, and the kit exists to close them:
   default (`--arch-build`).
 - **Setup depends on our production state.** The runner reads `.k8srca/state.json` (written by
   `k8srca sync`) for the `k8s-rca` skill, so `k8srca sync` has to have run in the author's
-  workspace, and the scenario environment (`K8SRCA_SCENARIO_ENVIRONMENT_ID`) has to be created
-  by hand in the Console.
+  workspace, and the test environment (`ANTHROPIC_TEST_ENVIRONMENT_ID`, with its key) has to be
+  created by hand in the Console, like the production one `sync` uses.
 - **Run records reveal contents.** `.k8srca/scenario/runs/*.jsonl` holds full answers and
   grader notes; only the aggregate is scores. Scenario ids are directory names, which are
   descriptive.
@@ -174,7 +174,7 @@ The kit is `k8srca holdout …`, in [src/k8srca/cli.py](../src/k8srca/cli.py) an
 
 | Command | Does | Built on |
 | --- | --- | --- |
-| `doctor` | Checks the author's setup before anything is spent: the suite is outside this repo; `ANTHROPIC_API_KEY` and the environment key are set; a scenario environment is set and is not production's; `k8srca sync` has run; the sandbox image is built for this commit; the k8stools image is present. Advisory only: the k8stools container is running (needed to record) and `helm` can render charts | `.k8srca/state.json`, `sandbox.image_exists` |
+| `doctor` | Checks the author's setup before anything is spent: the suite is outside this repo; `ANTHROPIC_API_KEY` is set; the test environment's ID and key are set and it is not production's; `k8srca sync` has run; the sandbox image is built for this commit; the k8stools image is present. Advisory only: the k8stools container is running (needed to record) and `helm` can render charts | `.k8srca/state.json`, `sandbox.image_exists` |
 | `record <id> -n <ns>` | Captures the live cluster into a scenario whose `scenario.yaml` is already written. Refuses unless `scenario.yaml` sets its own `architecture.sources` and `architecture.namespaces`; never rebuilds or copies our architecture skill | `scenario.record.record` |
 | `build-wiki <id>` | Builds the scenario's wiki from its capture, replayed, from the sources its `scenario.yaml` names. Refuses to inherit sources from `k8srca.yaml` | `scenario.record.build_wiki` |
 | `lint <id>` | Mechanical checks on `truth.yaml` and `checklist.yaml` (below). Free | `checks.closed_world`, `checks.numeric_claims`, model validation |

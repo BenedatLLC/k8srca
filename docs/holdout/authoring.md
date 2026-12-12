@@ -22,11 +22,13 @@ the agent and cluster access, not Slack.
 2. **`.env`**, from `.env.example`, filled from *your* workspace:
    - `ANTHROPIC_API_KEY`: an org key for your workspace. It syncs agents,
      creates sessions and grades.
-   - `ANTHROPIC_ENVIRONMENT_KEY`: for your workspace's production environment.
-     `k8srca sync` creates the environment.
-   - `ANTHROPIC_TEST_ENVIRONMENT_KEY` and `K8SRCA_SCENARIO_ENVIRONMENT_ID`: a
-     **second** environment, for scenario runs, which you create by hand in the
-     Console. It must not be the production one.
+   - `ANTHROPIC_PROD_ENVIRONMENT_ID` and `ANTHROPIC_PROD_ENVIRONMENT_KEY`: your
+     workspace's production environment, which you create by hand in the
+     Console (Environments), with a key generated for it. `k8srca sync` uses
+     it and never creates one.
+   - `ANTHROPIC_TEST_ENVIRONMENT_ID` and `ANTHROPIC_TEST_ENVIRONMENT_KEY`: a
+     **second** environment, for scenario runs, created the same way. It must
+     not be the production one.
    - Leave `K8SRCA_SSH_*` empty if your cluster is on this machine.
 3. **Cluster access:** the read-only credential from cluster-setup.md, then
    `uv run k8srca up`. Only the k8stools container holds the kubeconfig; nothing
@@ -40,6 +42,12 @@ the agent and cluster access, not Slack.
 
 Every later release: `git checkout <new tag>`, `uv sync`, `k8srca sync`,
 `k8srca sandbox build`, `holdout doctor`.
+
+If your `.env` predates these names (it has `ANTHROPIC_ENVIRONMENT_KEY` or
+`K8SRCA_SCENARIO_ENVIRONMENT_ID`), every command stops and says so. Run
+`uv run k8srca env migrate` to see the change, then
+`uv run k8srca env migrate --write` to make it; it saves `.env.bak` first and
+asks you to confirm the production environment it proposes.
 
 ## 2. Each scenario
 
