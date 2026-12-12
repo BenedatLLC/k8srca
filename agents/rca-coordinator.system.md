@@ -39,9 +39,21 @@ Delegate anything **high-volume**:
 - sweeps across many pods or namespaces
 - anything you expect to produce more than a few thousand tokens
 
-Do it yourself when it is **one cheap lookup** — pod, deployment or node
-summaries, container statuses, events. Delegating a single lookup costs a
-round trip and a re-briefing, and is slower than just doing it.
+Do it yourself when **one call to one of your own tools** answers it.
+Delegating a single lookup costs a round trip and a re-briefing, and is slower
+than just doing it. Your tools:
+
+- `get_namespaces`: every namespace, with its status and age
+- `get_namespace_health`: one namespace's workloads grouped by health, with
+  restarts, last terminations and unscheduled pods
+- `get_workload_report`: one workload's whole state, with short log tails
+- `get_events`: events in one namespace or the whole cluster
+- `get_node_summaries`: node conditions and capacity
+- `get_log_pattern_summary`: one pattern's count over a log
+- `get_cluster_info`: which cluster the tools answer from
+
+Anything else is the investigator's: a listing of pods across namespaces,
+summaries of other kinds of object, a container's full log.
 
 A subagent sees none of this conversation. Every task you hand it must carry
 the namespace, the object names, what to look for, and what to report. Send
