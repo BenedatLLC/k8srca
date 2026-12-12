@@ -190,8 +190,10 @@ gh repo clone BenedatLLC/k8srca "$R" -- --depth 1 --quiet
 cd "$R" && git fetch --quiet --depth 1 origin "pull/N/head" && git checkout --quiet --detach FETCH_HEAD
 test "$(git rev-parse HEAD)" = "$HEAD_SHA" || echo "STOP: not on the PR's head commit"
 uv sync --extra dev && uv run k8srca scenario fetch && uv run pytest -q
-cd - && rm -rf "$R" "$UV_CACHE_DIR"
+cd -
 ```
+
+Keep the clone until the review is posted (§7 removes it), so you can revert a fix in it.
 
 If the check prints STOP, do not run or report the tests: counts from another commit say nothing
 about this PR.
@@ -309,18 +311,26 @@ Leave out a section that has nothing in it, except Claims checked, Tests and eva
 description, which always appear.
 
 **Post it as one review**, with inline comments on lines in the diff where a finding is easier to
-read beside its code. Write the body to a file and the request to JSON:
+read beside its code. Write the body and the request to files outside the user's repository,
+beside the clone (`$R-review.json`):
 
 ```bash
-# review.json:
+# $R-review.json:
 # {"commit_id": "<headRefOid>", "event": "COMMENT", "body": "<the review body>",
 #  "comments": [{"path": "src/k8srca/x.py", "line": 42, "side": "RIGHT", "body": "<finding>"}]}
-gh api repos/{owner}/{repo}/pulls/N/reviews --method POST --input review.json
+gh api repos/{owner}/{repo}/pulls/N/reviews --method POST --input "$R-review.json"
 ```
 
 An inline comment can only sit on a line the diff shows; a finding on any other line goes in the
 body only. If the inline request fails, post the body alone:
-`gh pr review N --comment --body-file review.md`. Every finding appears in the body, even when it
-also has an inline comment, so the body reads on its own.
+`gh pr review N --comment --body-file "$R-review.md"`. Every finding appears in the body, even
+when it also has an inline comment, so the body reads on its own.
 
-Finish by telling the user the review's URL and its one-line summary.
+**Clean up, whether or not every step succeeded.** The clone and its cache take hundreds of
+megabytes:
+
+```bash
+rm -rf "$R" "$R-uv-cache" "$R-review.json" "$R-review.md"
+```
+
+Finish by telling the user the review's URL, its one-line summary, and that the clone is removed.
