@@ -346,16 +346,17 @@ body only. If the inline request fails, post the body alone:
 when it also has an inline comment, so the body reads on its own.
 
 **Clean up, whether or not every step succeeded.** The clone and its cache take hundreds of
-megabytes. The pattern guards against removing anything but the directory `mktemp` made:
+megabytes. Use the skill's script, which removes the directory `mktemp` made and refuses any other
+path (a symlink, another name, anything not directly inside `$TMPDIR` or `/tmp`):
 
 ```bash
-case "$R" in "${TMPDIR:-/tmp}"/k8srca-pr-*) rm -rf -- "$R" ;; *) echo "not removing: $R" ;; esac
+bash .agents/skills/pr-review/cleanup.sh "$R"
 ```
 
-Some agents' sandboxes refuse `rm -rf` even under the temporary directory (Codex run with
-`codex exec` does, and rejects the approval it asks for). Do not try another way around the
-refusal. Say in your final message that the directory remains, with its path, so whoever started
-the review removes it.
+Use it rather than `rm -rf`: some sandboxes refuse a literal `rm -rf` even under the temporary
+directory (Codex under `codex exec` does), and a rule allowing `rm` would allow far more than this
+directory. If the script is refused or fails, do not try another way around it. Say in your final
+message that the directory remains, with its path, so whoever started the review removes it.
 
 Finish by telling the user the review's URL, its one-line summary, and whether the clone was
 removed.

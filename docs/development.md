@@ -200,7 +200,11 @@ the same way:
 
 - **`pr-review`** reviews any pull request.
 - **`design-review`** adds the [design checklist](../designs/README.md#reviewing-a-design) and the
-  plan's measurement fields, for a pull request that adds or changes a design or a plan. It is not
+  plan's measurement fields, for a pull request that adds a design or a plan, or changes what one
+  proposes or records (its approach, steps, measurements, results or status). A reference document
+  (001 to 003) brought up to date with the code, as every change does
+  ([constitution A8](constitution.md#a8-the-documents-describe-the-system-as-it-is)), is checked by
+  `pr-review` for accuracy instead. It is not
   the adversarial review a design gets before approval, which goes in a `design-input` issue
   ([designs/README.md](../designs/README.md#an-adversarial-review-before-approval)).
 
