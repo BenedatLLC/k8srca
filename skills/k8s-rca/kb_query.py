@@ -690,10 +690,13 @@ def _cheapest(K: dict, c: dict, have: set[str]) -> tuple[int, str] | None:
     return here[0] if here else None
 
 
-def ranking(K: dict, groups: dict, st: dict, have: set[str]) -> tuple[list[str], set[str]]:
+def ranking(K: dict, groups: dict, st: dict, have: set[str]) -> tuple[list[str], dict[str, str]]:
     """008 §4.2 rule 5: among siblings, the highest support leads. A tie at the
-    top is no leading cause, with the check that would separate them."""
-    out, leads = [], set()
+    top is no leading cause, with the check that would separate them.
+
+    The leaders come keyed by the group each one won: a claim can sit in two
+    groups and win only one (#18)."""
+    out, leads = [], {}
     for label, members in groups.items():
         ranked = [m for m in members if st[m].grade > 0]
         if not ranked:
@@ -701,7 +704,7 @@ def ranking(K: dict, groups: dict, st: dict, have: set[str]) -> tuple[list[str],
         top = max(st[m].grade for m in ranked)
         first = [m for m in ranked if st[m].grade == top]
         if len(first) == 1:
-            leads.add(first[0])
+            leads[label] = first[0]
             out.append(f"  {label}: {first[0]} leads ({GRADE_NAME[top]})")
             continue
         checks = sorted({c for m in first for u in st[m].missing for x in u
@@ -712,6 +715,25 @@ def ranking(K: dict, groups: dict, st: dict, have: set[str]) -> tuple[list[str],
         out.append(f"  {label}: no leading cause -- {', '.join(first)} tie at "
                    f"{GRADE_NAME[top]}{sep}")
     return out, leads
+
+
+def leading_chain(leads: dict[str, str], top: str) -> list[str]:
+    """The leader `open` prints: the winner of the symptom's own candidates
+    (the group `top`), then the winner of its sub-causes, and so on down.
+
+    Each step takes that group's own winner, from `ranking`'s leaders. A claim
+    can sit in two groups, a candidate of the symptom and a sub-cause of
+    another candidate, and win only the second; picking from every group's
+    winners at once printed such a claim as the leader over the candidate that
+    won (#18). A tie at the top is no leader: the chain is empty."""
+    chain, label = [], top
+    while label in leads:
+        cid = leads[label]
+        if cid in chain:
+            break  # a cycle in the sub-causes; the walk has already named it
+        chain.append(cid)
+        label = f"{cid}'s sub-causes"
+    return chain
 
 
 DECIDED = ("strong", "moderate", "ruled-out", "conflicting")
@@ -826,9 +848,10 @@ def cmd_open(kb: dict, args) -> int:
     for cid in K["symptoms"][sid]["claims"]:
         visit(cid, 0)
     ranks, leads = ranking(K, groups, st, have)
+    chain = leading_chain(leads, f"{sid}'s candidates")
     ids = fact_ids(log, args.workload) if getattr(args, "workload", None) else {}
-    out += fmt_open(K, rows, parent, leads, ranks, ids, have)
-    save_open(K, sid, args.facts, rows, parent, leads)
+    out += fmt_open(K, rows, parent, chain, ranks, ids, have)
+    save_open(K, sid, args.facts, rows, parent, set(leads.values()))
     print("\n".join(out))
     return 0
 
@@ -879,20 +902,12 @@ def _check(K: dict, st: "Standing", have: set[str]) -> str:
     return "nothing available here decides it"
 
 
-def fmt_open(K: dict, rows, parent, leads, ranks, ids, have) -> list[str]:
+def fmt_open(K: dict, rows, parent, chain, ranks, ids, have) -> list[str]:
     """Three things (010 §4): the leader and the facts behind it; what is ruled
-    out, and by which fact; the open candidates, each with its cheapest check."""
+    out, and by which fact; the open candidates, each with its cheapest check.
+    `chain` is the leader and its leading sub-causes (`leading_chain`)."""
     title = lambda cid: K["claims"][cid]["title"]  # noqa: E731
     st = {cid: s for _, cid, s in rows if cid is not None}
-    top = [cid for d, cid, _ in rows if d == 0 and cid in leads]
-    chain = []
-    for cid in top[:1]:
-        chain.append(cid)
-        while True:
-            subs = [c for c in leads if parent.get(c) == chain[-1]]
-            if not subs:
-                break
-            chain.append(subs[0])
     out = []
     if chain:
         out.append("most likely: " + "; within it, ".join(

@@ -5,7 +5,7 @@ design: designs/014-sregym.md
 owner: unassigned
 issue: 32
 status: on hold
-last_updated: 2026-11-25
+last_updated: 2026-12-02
 ---
 
 # Plan 014 — SREGym: a live exam, a one-use hold-out, a tuning target, a leaderboard entry
@@ -552,12 +552,12 @@ baseline is frozen.
 ## Step 2b — Fix three known defects, and adopt the k8stools tools for three gaps
 
 **Issues:** the fixes [#15](https://github.com/BenedatLLC/k8srca/issues/15), [#17](https://github.com/BenedatLLC/k8srca/issues/17) and [#18](https://github.com/BenedatLLC/k8srca/issues/18); the k8stools tools [#26](https://github.com/BenedatLLC/k8srca/issues/26), [#27](https://github.com/BenedatLLC/k8srca/issues/27) and
-[#28](https://github.com/BenedatLLC/k8srca/issues/28). **Status:** in part: the k8stools tools are adopted
-([below](#the-k8stools-tools-as-adopted-2026-11-25)); of the fixes, #15 is on `main`, and #17
-and #18 are open.
+[#28](https://github.com/BenedatLLC/k8srca/issues/28). **Status:** done: the k8stools tools are adopted
+([below](#the-k8stools-tools-as-adopted-2026-11-25)), and the three fixes are on `main` with their
+tests.
 
-> **Built in part.** This is the last change to the agent before step 2 tags the release (owner,
-> 2026-11-14 and 2026-11-15), so both arms are built on it.
+This is the last change to the agent before step 2 tags the release (owner, 2026-11-14 and
+2026-11-15), so both arms are built on it.
 
 | | |
 | --- | --- |
@@ -597,9 +597,12 @@ everything into one tag means arm A is re-run once, on the agent both arms share
 to `holdout-v3` in the suite's `baseline-frozen.json`, with the reason). It runs interleaved with
 arm B in step 3.
 
-- [ ] Fix for #18, with tests
-- [ ] Fix for #15, with tests
-- [ ] Fix for #17, with tests
+- [x] Fix for #18, with tests: `open` prints the leader of the symptom's own candidates
+  (`tests/test_open_leader.py`); `measure_2a.py` shows the printed leader equal to the computed
+  one in 12 of 12 cases, where it differed in 4
+- [x] Fix for #15, with tests
+- [x] Fix for #17, with tests: the sandbox's bash refuses a long or polling `sleep`
+  (`tests/test_sleep_guard.py`)
 - [x] k8stools tools adopted: webhook configurations (#26), traffic policy (#27), rollout strategy (#28)
 
 ### The k8stools tools, as adopted (2026-11-25)
