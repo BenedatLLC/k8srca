@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Adversarial review of a k8srca pull request, posted to the PR as a comment for the person who approves it. Checks every claim the author makes rather than accepting it, and checks scope against the issue, the constitution, tests and evaluation evidence, and the PR description. Use when asked to review a PR (by number, URL or the current branch's PR). For a PR that adds or changes a design or a plan, use design-review, which builds on this one. Never approves or requests changes.
+description: Adversarial review of a k8srca pull request, posted to the PR as a comment for the person who approves it. Checks every claim the author makes rather than accepting it, and checks scope against the issue, the constitution, tests and evaluation evidence, and the PR description. Use when asked to review a PR (by number, URL or the current branch's PR). For a PR that adds a design or plan, or changes what one proposes or records, also use design-review, which builds on this one; a reference document (001 to 003) brought up to date with the code is checked here for accuracy. Never approves or requests changes.
 ---
 
 # Review a pull request
@@ -185,10 +185,11 @@ user's checkout and its `.git` stay untouched, and a sandbox that makes `.git` r
 clone, `uv`'s cache and, later, the review files, so one command removes them all (§7).
 
 ```bash
-R=$(mktemp -d "${TMPDIR:-/tmp}/k8srca-pr-N.XXXXXX") && echo "$R"
+R=$(mktemp -d "${TMPDIR:-/tmp}/k8srca-pr-N.XXXXXX") && touch "$R/.k8srca-pr-review" && echo "$R"
 ```
 
-Note the path it prints, and set `R` to it in every later command: each shell command may run in
+The marker file tells the cleanup script (§7) that this directory is a review's scratch
+directory. Note the path it prints, and set `R` to it in every later command: each shell command may run in
 a fresh shell. Then, as one command:
 
 ```bash
@@ -346,8 +347,9 @@ body only. If the inline request fails, post the body alone:
 when it also has an inline comment, so the body reads on its own.
 
 **Clean up, whether or not every step succeeded.** The clone and its cache take hundreds of
-megabytes. Use the skill's script, which removes the directory `mktemp` made and refuses any other
-path (a symlink, another name, anything not directly inside `$TMPDIR` or `/tmp`):
+megabytes. Use the skill's script. It removes a directory the setup step above made, marked by
+its `.k8srca-pr-review` file, and refuses any other path (no marker, a symlink, another name,
+anything not directly inside `$TMPDIR` or `/tmp`):
 
 ```bash
 bash .agents/skills/pr-review/cleanup.sh "$R"

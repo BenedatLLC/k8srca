@@ -3,10 +3,12 @@
 #
 #   bash .agents/skills/pr-review/cleanup.sh "$R"
 #
-# $R is the directory `mktemp -d "${TMPDIR:-/tmp}/k8srca-pr-N.XXXXXX"` made
-# (SKILL.md §4). The script refuses anything that is not exactly such a
-# directory: given without . or .. components, not a symlink, owned by the
-# caller, directly inside $TMPDIR or /tmp, named k8srca-pr-*. It exists so that an agent whose sandbox refuses a
+# $R is the directory SKILL.md §4's setup step made with mktemp and marked
+# with a .k8srca-pr-review file. The script refuses anything that is not
+# exactly such a directory: given without . or .. components, not a symlink,
+# owned by the caller, directly inside $TMPDIR or /tmp, named k8srca-pr-*,
+# and holding the marker. The marker is what tells a review's own directory
+# from any other that happens to have the name. It exists so that an agent whose sandbox refuses a
 # literal `rm -rf` (Codex under `codex exec`) can clean up without a rule
 # that lets it run `rm` outside the sandbox: Codex's rules match command
 # prefixes, so a rule for `rm -rf <dir>` would also allow `rm -rf <dir> ~`.
@@ -41,6 +43,9 @@ for base in "${TMPDIR:-}" /tmp; do
   if [ "$parent" = "$(cd -P -- "$base" && pwd)" ]; then ok=yes; fi
 done
 [ "$ok" = yes ] || refuse "it is not directly inside \$TMPDIR or /tmp"
+
+marker="$parent/$name/.k8srca-pr-review"
+[ -f "$marker" ] && [ ! -L "$marker" ] || refuse "it has no .k8srca-pr-review marker, so pr-review's setup did not make it"
 
 rm -rf -- "$parent/$name"
 echo "removed $parent/$name"

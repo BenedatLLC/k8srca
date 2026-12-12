@@ -25,6 +25,7 @@ def scratch(tmp_path: Path, name: str = "k8srca-pr-67.abc123") -> Path:
     d = tmp_path / name
     (d / "repo" / "src").mkdir(parents=True)
     (d / "review.json").write_text("{}")
+    (d / ".k8srca-pr-review").touch()
     return d
 
 
@@ -91,3 +92,23 @@ def test_it_refuses_a_path_through_dot_or_dotdot(tmp_path, via):
     arg = via.format(own=own, sib=sibling.name, tmp=tmp_path)
     assert run(tmp_path, arg).returncode != 0
     assert own.exists() and sibling.exists()
+
+
+def test_it_refuses_a_directory_with_the_name_but_no_marker(tmp_path):
+    """Codex's fifth review of #67: a hand-made k8srca-pr-* directory with
+    unrelated data passed every other check and was deleted."""
+    unrelated = tmp_path / "k8srca-pr-67.abc123"
+    unrelated.mkdir()
+    (unrelated / "notes.txt").write_text("keep me")
+    assert run(tmp_path, str(unrelated)).returncode != 0
+    assert (unrelated / "notes.txt").exists()
+
+
+def test_a_symlinked_marker_does_not_count(tmp_path):
+    d = scratch(tmp_path)
+    (d / ".k8srca-pr-review").unlink()
+    elsewhere = tmp_path / "marker-elsewhere"
+    elsewhere.touch()
+    (d / ".k8srca-pr-review").symlink_to(elsewhere)
+    assert run(tmp_path, str(d)).returncode != 0
+    assert d.exists()
