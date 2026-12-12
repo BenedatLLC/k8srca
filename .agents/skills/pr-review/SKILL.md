@@ -181,22 +181,42 @@ evidence at all that the author ran it, say that too.
 
 Run it in a throwaway clone under the temporary directory, never in the user's repository: the
 user's checkout and its `.git` stay untouched, and a sandbox that makes `.git` read-only (Codex's
-`workspace-write` does) does not get in the way. Keep `uv`'s cache there too:
+`workspace-write` does) does not get in the way. Everything goes in one new directory: the
+clone, `uv`'s cache and, later, the review files, so one command removes them all (§7).
 
 ```bash
-R="${TMPDIR:-/tmp}/k8srca-pr-N"; export UV_CACHE_DIR="$R-uv-cache"
-HEAD_SHA=$(gh pr view N --json headRefOid -q .headRefOid)
-gh repo clone BenedatLLC/k8srca "$R" -- --depth 1 --quiet
-cd "$R" && git fetch --quiet --depth 1 origin "pull/N/head" && git checkout --quiet --detach FETCH_HEAD
-test "$(git rev-parse HEAD)" = "$HEAD_SHA" || echo "STOP: not on the PR's head commit"
-uv sync --extra dev && uv run k8srca scenario fetch && uv run pytest -q
-cd -
+R=$(mktemp -d "${TMPDIR:-/tmp}/k8srca-pr-N.XXXXXX") && echo "$R"
 ```
 
-Keep the clone until the review is posted (§7 removes it), so you can revert a fix in it.
+Note the path it prints, and set `R` to it in every later command: each shell command may run in
+a fresh shell. Then, as one command:
 
-If the check prints STOP, do not run or report the tests: counts from another commit say nothing
-about this PR.
+```bash
+(
+  set -eu
+  if [ -z "$R" ] || [ ! -d "$R" ] || [ ! -w "$R" ]; then
+    echo "STOP: set R to the directory mktemp printed"; exit 1
+  fi
+  export UV_CACHE_DIR="$R/uv-cache"
+  head_sha=$(gh pr view N --json headRefOid -q .headRefOid)
+  gh repo clone BenedatLLC/k8srca "$R/repo" -- --depth 1 --quiet
+  cd "$R/repo"
+  git fetch --quiet --depth 1 origin "pull/N/head"
+  git checkout --quiet --detach FETCH_HEAD
+  if [ "$(git rev-parse HEAD)" != "$head_sha" ]; then
+    echo "STOP: $(git rev-parse HEAD) is not the PR's head $head_sha"; exit 1
+  fi
+  uv sync --extra dev --quiet
+  uv run k8srca scenario fetch || echo "WARNING: scenario fetch failed; the scenario tests will skip"
+  uv run pytest -q
+)
+```
+
+It runs in a subshell with `set -e`, so any failed step ends it before the tests, and it never
+changes the calling shell's directory: a failed clone cannot leave the tests running in the
+user's checkout. If it stops, report which step failed and that the tests were not run; never
+report counts from a run that did not reach `pytest` on the PR's head. Keep the clone until the
+review is posted, so you can revert a fix in `$R/repo` and run its test.
 
 When reverting a fix to check its test (§2), do it in this clone.
 
@@ -311,26 +331,31 @@ Leave out a section that has nothing in it, except Claims checked, Tests and eva
 description, which always appear.
 
 **Post it as one review**, with inline comments on lines in the diff where a finding is easier to
-read beside its code. Write the body and the request to files outside the user's repository,
-beside the clone (`$R-review.json`):
+read beside its code. Write the body and the request to files in `$R`, outside the user's repository:
 
 ```bash
-# $R-review.json:
+# $R/review.json:
 # {"commit_id": "<headRefOid>", "event": "COMMENT", "body": "<the review body>",
 #  "comments": [{"path": "src/k8srca/x.py", "line": 42, "side": "RIGHT", "body": "<finding>"}]}
-gh api repos/{owner}/{repo}/pulls/N/reviews --method POST --input "$R-review.json"
+gh api repos/{owner}/{repo}/pulls/N/reviews --method POST --input "$R/review.json"
 ```
 
 An inline comment can only sit on a line the diff shows; a finding on any other line goes in the
 body only. If the inline request fails, post the body alone:
-`gh pr review N --comment --body-file "$R-review.md"`. Every finding appears in the body, even
+`gh pr review N --comment --body-file "$R/review.md"`. Every finding appears in the body, even
 when it also has an inline comment, so the body reads on its own.
 
 **Clean up, whether or not every step succeeded.** The clone and its cache take hundreds of
-megabytes:
+megabytes. The pattern guards against removing anything but the directory `mktemp` made:
 
 ```bash
-rm -rf "$R" "$R-uv-cache" "$R-review.json" "$R-review.md"
+case "$R" in "${TMPDIR:-/tmp}"/k8srca-pr-*) rm -rf -- "$R" ;; *) echo "not removing: $R" ;; esac
 ```
 
-Finish by telling the user the review's URL, its one-line summary, and that the clone is removed.
+Some agents' sandboxes refuse `rm -rf` even under the temporary directory (Codex run with
+`codex exec` does, and rejects the approval it asks for). Do not try another way around the
+refusal. Say in your final message that the directory remains, with its path, so whoever started
+the review removes it.
+
+Finish by telling the user the review's URL, its one-line summary, and whether the clone was
+removed.
