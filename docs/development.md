@@ -190,8 +190,44 @@ What else to look at, by kind of change:
 | Change to the instrument | Checked on saved answers; not made in the middle of a design |
 | A new design or plan | [designs/README.md](../designs/README.md#reviewing-a-design)'s checklist; consistent with the other designs |
 
-A coding agent can do a first pass (for example Claude Code's `/code-review`), but a person
-approves. A self-review answers the same three questions and is noted in the pull request.
+A self-review answers the same three questions and is noted in the pull request.
+
+### Reviews by a coding agent
+
+A coding agent can give a pull request an adversarial first pass, but a person approves. Two
+skills in [.agents/skills/](../.agents/skills/) hold the procedure, so that every agent reviews
+the same way:
+
+- **`pr-review`** reviews any pull request.
+- **`design-review`** adds the [design checklist](../designs/README.md#reviewing-a-design) and the
+  plan's measurement fields, for a pull request that adds or changes a design or a plan. It is not
+  the adversarial review a design gets before approval, which goes in a `design-input` issue
+  ([designs/README.md](../designs/README.md#an-adversarial-review-before-approval)).
+
+Run one from Codex (`$pr-review 63`) or Claude Code (`/pr-review 63`). An agent that reads
+[AGENTS.md](../AGENTS.md) finds them, and any other can be told to follow a `SKILL.md` by its
+path. A review from a different agent than the one that wrote the change reads it more freshly.
+
+Either skill posts one review on the pull request as a comment, never an approval or a request
+for changes, since it may post under your own GitHub login. The review:
+- states what the change does in the reviewer's words, so a misreading shows;
+- judges each finding against the issue's intent: **Required** for what this pull request must
+  fix, including an incomplete fix the issue asked for in full; **Possible follow-on work** for
+  real problems outside the issue, which the approver can turn into issues; **Needs a human
+  decision**, with the options and the context to choose, when the answer depends on intent or
+  priority;
+- gives each finding its file and line, a concrete failure, the rule it breaks and whether it was
+  confirmed;
+- checks the evidence of tests: CI, or the author's run with the scenarios fetched. If there is
+  none, the reviewer runs `uv run pytest` itself, in a separate worktree;
+- checks the evidence of any evaluation or live run the change's scope calls for. A missing one
+  is Required: the author runs it, or a person approves skipping it. The reviewer never spends
+  money itself;
+- reviews the pull request's description, which the approver reads first.
+
+The skills hold the procedure only. The criteria stay here, in the
+[constitution](constitution.md), in [writing.md](writing.md) and in
+[designs/README.md](../designs/README.md), so a change to a rule is made once.
 
 ## Issues
 
@@ -291,9 +327,9 @@ gh api repos/BenedatLLC/k8srca/issues/41/dependencies/blocked_by -F issue_id=$id
 ### Keeping todo.md current
 
 [todo.md](todo.md) copies state from the issues, the designs and the plans, so it goes stale as
-they change. The `update-todo` skill (`.claude/skills/update-todo/`) brings it back in line: in
-Claude Code, run `/update-todo` after issues close, a milestone changes or a design's status
-changes. It:
+they change. The `update-todo` skill (`.agents/skills/update-todo/`) brings it back in line: run it
+(`/update-todo` in Claude Code, `$update-todo` in Codex) after issues close, a milestone changes
+or a design's status changes. It:
 
 - corrects what todo.md says about issues, designs and plans to match their actual state;
 - updates the project plan diagram to show what is finished and what remains;
@@ -307,14 +343,17 @@ It edits only todo.md and does not commit. The mechanical half is a script, whic
 its own:
 
 ```bash
-python3 .claude/skills/update-todo/todo_state.py report                       # states and findings
-python3 .claude/skills/update-todo/todo_state.py graph --write docs/todo.md   # the milestone diagram
+python3 .agents/skills/update-todo/todo_state.py report                       # states and findings
+python3 .agents/skills/update-todo/todo_state.py graph --write docs/todo.md   # the milestone diagram
 ```
 
 ## Working with a coding agent
 
-- [AGENTS.md](../AGENTS.md) loads automatically, and the constitution binds the agent as it binds
-  you.
+- [AGENTS.md](../AGENTS.md) holds the instructions for every coding agent. Codex loads it
+  directly; Claude Code loads it through `CLAUDE.md`, which is one line importing it. The
+  constitution binds the agent as it binds you.
+- The development skills are in [.agents/skills/](../.agents/skills/) (`.claude/skills` is a
+  symlink to it): `pr-review`, `design-review` and `update-todo`.
 - A coding agent must say when one of process.md's warning signs fires, before proposing anything
   else ([constitution P2](constitution.md#p2-warning-signs-stop-work-and-a-stop-ends-in-a-decision)).
 - An agent's memory is not the record. If a decision matters, it goes in the design, the plan or

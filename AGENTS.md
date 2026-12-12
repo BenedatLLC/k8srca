@@ -51,6 +51,25 @@ work for if it is unassigned, branch from `main` as `NNN-short-name`
 update its front matter (`status`, `last_updated`) and its row in the
 `designs/README.md` or `plans/README.md` index in the same change.
 
+This file holds the instructions for every coding agent: Codex reads it
+directly, and `CLAUDE.md` is one line that loads it into Claude Code.
+
+## Skills
+
+The development skills live in `.agents/skills/`, one directory each with a
+`SKILL.md`. Codex finds them there; `.claude/skills` is a symlink to the same
+directory, so Claude Code finds them too. An agent that does not discover
+skills can be told to follow a `SKILL.md` by its path.
+
+- `.agents/skills/pr-review/`: an adversarial review of a pull request, posted
+  to it as a comment. Never approves; a person does.
+- `.agents/skills/design-review/`: the same for a pull request that adds or
+  changes a design or a plan.
+- `.agents/skills/update-todo/`: bring `docs/todo.md` back in line with the
+  issues, designs and plans.
+
+How reviews fit the process is in `docs/development.md`, "Review".
+
 ## Rule: k8srca never touches the Kubernetes API directly
 
 **All Kubernetes API access goes through the k8stools MCP server. No part of k8srca may

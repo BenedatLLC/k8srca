@@ -10,7 +10,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
-    "todo_state", ROOT / ".claude/skills/update-todo/todo_state.py")
+    "todo_state", ROOT / ".agents/skills/update-todo/todo_state.py")
 ts = importlib.util.module_from_spec(_spec)
 import sys  # noqa: E402
 
