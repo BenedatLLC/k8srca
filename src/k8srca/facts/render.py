@@ -20,6 +20,12 @@ from .model import Fact
 #: `[F7]`, and `[F7, F9]` or `[F7][F9]` for several.
 MARKER = re.compile(r"\[(F\d+(?:\s*,\s*F\d+)*)\]")
 
+#: A bracket that starts like a marker but is not one: `[F1: the investigator's
+#: listing]`, `[F12 for kube-system; ...]`. It looks cited to a reader, but no
+#: check could read it and rendering left it in place, so it was posted as
+#: written (#57). Rendering drops it, and the checks flag it.
+NEAR_MARKER = re.compile(r"\[F\d+(?![\d\w])[^\[\]\n]*\]")
+
 #: The answer's prose limit, Evidence block excluded (010 §5.1).
 MAX_WORDS = 300
 
@@ -44,6 +50,8 @@ class Rendered:
     cited: list[Fact] = field(default_factory=list)
     #: Markers naming no fact in the log.
     unresolved: list[str] = field(default_factory=list)
+    #: Brackets that start like a marker but are not in its form (NEAR_MARKER).
+    malformed: list[str] = field(default_factory=list)
 
     @property
     def words(self) -> int:
@@ -57,8 +65,29 @@ def _source(f: Fact) -> str:
     return f.source.get("tool") or "tool result"
 
 
+def malformed_markers(answer: str) -> list[str]:
+    """The brackets in `answer` that start like a marker but are not one."""
+    out: list[str] = []
+    for m in NEAR_MARKER.finditer(answer):
+        if not MARKER.fullmatch(m.group(0)) and m.group(0) not in out:
+            out.append(m.group(0))
+    return out
+
+
+def _strip_malformed(answer: str) -> str:
+    """`answer` without its malformed markers, each with the space before it."""
+    return re.sub(r"[ \t]*" + NEAR_MARKER.pattern,
+                  lambda m: m.group(0) if MARKER.fullmatch(m.group(0).lstrip(" \t")) else "",
+                  answer)
+
+
 def render(answer: str, facts: list[Fact]) -> Rendered:
-    """Number the markers in `answer` against `facts`, and append the notes."""
+    """Number the markers in `answer` against `facts`, and append the notes.
+
+    A malformed marker is dropped like a marker that names no fact, so nothing
+    is posted looking cited that no check could read."""
+    malformed = malformed_markers(answer)
+    answer = _strip_malformed(answer)
     by_id = {f.id: f for f in facts}
     order: list[str] = []
     unresolved: list[str] = []
@@ -80,9 +109,9 @@ def render(answer: str, facts: list[Fact]) -> Rendered:
     prose = re.sub(r"([ \t]*)" + MARKER.pattern, number, answer).rstrip()
     cited = [by_id[fid] for fid in order]
     if not cited:
-        return Rendered(prose, prose, [], unresolved)
+        return Rendered(prose, prose, [], unresolved, malformed)
     notes = "\n".join(f"[{n}] {f.statement} ({_source(f)})" for n, f in enumerate(cited, 1))
-    return Rendered(f"{prose}\n\n*Evidence*\n{notes}", prose, cited, unresolved)
+    return Rendered(f"{prose}\n\n*Evidence*\n{notes}", prose, cited, unresolved, malformed)
 
 
 def render_workspace(answer: str, workspace) -> str:
@@ -117,7 +146,7 @@ def uncited_numbers(answer: str, facts: list[Fact]) -> list[str]:
     cited = render(answer, facts).cited
     said = _SEPARATOR.sub("", " ".join(f"{f.statement} {f.scope}" for f in cited))
     out = []
-    prose = MARKER.sub("", answer)
+    prose = MARKER.sub("", _strip_malformed(answer))
     for line in _claims(prose):
         for m in _NUMBER.finditer(line):
             token = m.group(0)

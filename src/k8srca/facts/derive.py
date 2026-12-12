@@ -478,6 +478,48 @@ def node_summaries(args: dict, r: Any) -> list[Fact]:
     return out
 
 
+def namespaces(args: dict, r: Any) -> list[Fact]:
+    """The namespace list, so an inventory answer has a fact to cite (#57).
+
+    Without one, a session whose record held unrelated facts was asked to cite
+    something for "which namespaces exist?", and cited one of those instead."""
+    rows = r.get("result") if isinstance(r, dict) else r
+    names = [n.get("name") for n in rows or [] if n.get("name")]
+    if not names:
+        return []
+    out = [Fact("cluster/namespaces", "namespaces", names,
+                f"the cluster has {len(names)} namespaces: {', '.join(names)}",
+                scope="the namespace list, as read")]
+    for n in rows:
+        if n.get("status") and n.get("status") != "Active":
+            out.append(Fact(f"{n.get('name')}/namespace", "namespace_status", n.get("status"),
+                            f"namespace {n.get('name')} is {n.get('status')}",
+                            scope="its status, as read"))
+    return out
+
+
+def pod_summaries(args: dict, r: Any) -> list[Fact]:
+    """How many pods each namespace has, and how many have every container ready
+    (#57). The result gives no pod phase, so "running" is not stated: a
+    completed Job's pod counts as a pod that is not ready."""
+    rows = r.get("result") if isinstance(r, dict) else r
+    by_ns: dict[str, list[dict]] = {}
+    for p in rows or []:
+        by_ns.setdefault(p.get("namespace") or args.get("namespace") or "", []).append(p)
+    scope = (f"the pods of {args['namespace']}, as read" if args.get("namespace")
+             else "the pods of every namespace, as read")
+    out = []
+    for ns, pods in sorted(by_ns.items()):
+        ready = sum(1 for p in pods
+                    if p.get("total_containers") and
+                    p.get("ready_containers") == p.get("total_containers"))
+        out.append(Fact(f"{ns}/namespace", "pods_ready", {"pods": len(pods), "ready": ready},
+                        f"{ns} has {len(pods)} pod{'' if len(pods) == 1 else 's'}, {ready} with "
+                        f"every container ready",
+                        scope=scope))
+    return out
+
+
 def workload_report(args: dict, r: dict) -> list[Fact]:
     ns = args.get("namespace", "")
     kind, _, name = (r.get("workload") or "/").partition("/")
@@ -1161,6 +1203,8 @@ DERIVATIONS: dict[str, Callable[[dict, Any], list[Fact]]] = {
     "get_pod_events": pod_events,
     "get_pvc_summaries": pvc_summaries,
     "get_node_summaries": node_summaries,
+    "get_namespaces": namespaces,
+    "get_pod_summaries": pod_summaries,
     "get_workload_report": workload_report,
     "get_pod_spec": pod_spec,
     "get_log_pattern_summary": log_pattern_summary,

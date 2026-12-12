@@ -188,6 +188,11 @@ def answer_problems(answer: str, workspace: Path) -> list[str]:
         out.append(f"{', '.join(r.unresolved)} name no fact: the record holds no facts "
                    f"for this reply to cite. Remove those markers and any note you "
                    f"wrote for them.")
+    if r.malformed:
+        out.append(f"{', '.join(r.malformed)} look like fact markers but are not in their "
+                   f"form, so they are dropped. Write each as [F<n>], or [F<n>, F<m>] for "
+                   f"several, with nothing else in the brackets, citing only facts that "
+                   f"`kb_query.py facts` lists; or remove it.")
     if facts and not r.cited:
         out.append("It cites no facts. Mark each finding with the facts it rests on, "
                    "as [F<n>].")

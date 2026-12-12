@@ -70,6 +70,10 @@ QUESTIONS = {
 }
 FOLLOW_UPS = {ts: "Thanks. In one short sentence, what did you just tell me?"
               for ts in QUESTIONS}
+# An inventory question in a session whose record already holds facts about
+# something else (the nodes): the case #57 describes. Asked to cite, the agent
+# cited an unrelated fact or wrote a marker no check reads.
+FOLLOW_UPS["1.1"] = "Which namespaces exist? One sentence, names only."
 
 
 def containers() -> set[str]:
@@ -237,3 +241,24 @@ class TestSessionContinuity:
     def test_threads_stay_active(self, transcript):
         for ts in QUESTIONS:
             assert transcript["store"].get(CHANNEL, ts).status == "active"
+
+
+class TestCitations:
+    def test_no_posted_answer_carries_an_off_form_marker(self, transcript):
+        """#57. Also prints each session's replies as the agent wrote them, and
+        the inventory follow-up as posted, so a run can be read by hand: does
+        each cited fact support what it is cited for?"""
+        from k8srca.facts.render import malformed_markers
+
+        slack = transcript["slack"]
+        client = anthropic.Anthropic()
+        for ts, sid in transcript["first_ids"].items():
+            for e in client.beta.sessions.events.list(sid):
+                if e.type == "agent.message":
+                    text = "".join(getattr(b, "text", "") or "" for b in e.content or [])
+                    if found := malformed_markers(text):
+                        print(f"\n{ts} {sid} wrote off-form markers: {found}")
+        print(f"\n1.1 inventory follow-up, as posted:\n{slack.final_text(CHANNEL, '1.1')}")
+        for ts in QUESTIONS:
+            for answer in (transcript["first_answers"][ts], slack.final_text(CHANNEL, ts)):
+                assert not malformed_markers(answer or ""), f"{ts}: {answer}"
