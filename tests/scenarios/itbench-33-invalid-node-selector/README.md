@@ -25,7 +25,7 @@ logs. These were converted to a k8stools capture by serving the raw objects
 through fake API clients and running k8stools' own `capture_state` against
 them, with its clock pinned to the snapshot. The converter is not in this
 repository: it imports the `kubernetes` client, which k8srca may not
-(CLAUDE.md), and belongs in k8stools as an import path beside
+(AGENTS.md), and belongs in k8stools as an import path beside
 `k8s-capture-state` (004 §12.1).
 
 Both files below live in the scenario data repository since 2026-10-26, and

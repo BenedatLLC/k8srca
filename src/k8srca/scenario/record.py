@@ -6,7 +6,7 @@ for free, and produces the things nobody would think to write.
 
 The capture runs *inside* the k8stools container. That is not incidental -- it
 is the container that holds the kubeconfig, and k8srca never touches the
-Kubernetes API itself (CLAUDE.md). Running `k8s-capture-state` on the host would
+Kubernetes API itself (AGENTS.md). Running `k8s-capture-state` on the host would
 be a second process holding cluster credentials, which is the whole thing the
 rule exists to prevent.
 """

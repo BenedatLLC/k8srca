@@ -257,7 +257,7 @@ capture did not record replays as "not recorded in this capture, so unknown rath
 absent", never as "none".
 
 **k8srca needs no change to use it.** k8srca never touches the Kubernetes API directly; all
-cluster access goes through k8stools (`CLAUDE.md`). That leaves one seam, and the replay
+cluster access goes through k8stools (`AGENTS.md`). That leaves one seam, and the replay
 fits it: the runner starts a k8stools container with `--state-file` on its own Docker
 network under the alias `k8stools`, which is the host name the sandbox already uses
 ([src/k8srca/scenario/sources.py](../src/k8srca/scenario/sources.py)). Nothing above the MCP
@@ -1134,7 +1134,7 @@ against the same data dumped into the workspace as ITBench-AA does.
 **Conversion.** The raw objects are full API objects, so nothing has to be reconstructed. They are
 served through fake Kubernetes clients, and k8stools' own `capture_state` runs against them with
 its clock pinned to the chosen pull: one capture format, produced by the same code as every other
-capture. The converter imports the `kubernetes` client, so it cannot live in k8srca (`CLAUDE.md`);
+capture. The converter imports the `kubernetes` client, so it cannot live in k8srca (`AGENTS.md`);
 it is k8stools' import path (`--from-itbench`,
 [k8stools#30](https://github.com/BenedatLLC/k8stools/issues/30)). `itbench-33` came from an
 earlier one-off converter. What was learned:

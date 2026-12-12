@@ -60,7 +60,7 @@ flowchart TD
    fix the code, not the test, unless the test itself is wrong.
 5. **Evaluate it** as the plan says ([Evaluations](#evaluations-cheapest-first)). Record the
    results in the plan.
-6. **Update the documents** the change affects: the designs, the README, CLAUDE.md, the glossary
+6. **Update the documents** the change affects: the designs, the README, AGENTS.md, the glossary
    ([constitution A8](constitution.md#a8-the-documents-describe-the-system-as-it-is),
    [writing.md](writing.md)).
 7. **Open a pull request** with `Fixes #NNN` in its description and fill in the template. Ask the
@@ -313,7 +313,7 @@ python3 .claude/skills/update-todo/todo_state.py graph --write docs/todo.md   # 
 
 ## Working with a coding agent
 
-- [CLAUDE.md](../CLAUDE.md) loads automatically, and the constitution binds the agent as it binds
+- [AGENTS.md](../AGENTS.md) loads automatically, and the constitution binds the agent as it binds
   you.
 - A coding agent must say when one of process.md's warning signs fires, before proposing anything
   else ([constitution P2](constitution.md#p2-warning-signs-stop-work-and-a-stop-ends-in-a-decision)).

@@ -402,7 +402,7 @@ def scenario_record(
     """Capture the live cluster into a scenario directory.
 
     Runs inside the k8stools container, which is the only process holding a
-    kubeconfig (CLAUDE.md).
+    kubeconfig (AGENTS.md).
 
     Two sources are recorded, not one. The k8stools capture is cluster state;
     the cluster-architecture skill is a *second observed read of the same

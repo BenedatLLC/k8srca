@@ -322,7 +322,7 @@ kubeconfig is never on a filesystem the agent can read.
 No other part of k8srca talks to the Kubernetes API. Nothing imports the Kubernetes client, runs
 `kubectl`, or reads a kubeconfig, and a test checks every module for this
 ([`tests/test_no_direct_cluster_access.py`](../tests/test_no_direct_cluster_access.py)). The
-reasons are in [CLAUDE.md](../CLAUDE.md): one credential has one holder, so the read-only property
+reasons are in [AGENTS.md](../AGENTS.md): one credential has one holder, so the read-only property
 can be checked in one place; k8stools' tool list is the security boundary, and code that goes
 around it is not bound by it; and data read at build time goes stale, while the same data behind a
 tool can be read during the investigation that needs it. When a capability is missing, it is added
@@ -699,7 +699,7 @@ Points worth knowing:
   coordinator after the specialists, this happens automatically.
 - **Skill versions are always `"latest"`.** Pinning a specific skill version id looks right but
   breaks delivery: the platform rewrites the id into a numeric form when it snapshots the agent onto
-  a session, and the skills endpoint rejects that form ([CLAUDE.md](../CLAUDE.md), "Things that
+  a session, and the skills endpoint rejects that form ([AGENTS.md](../AGENTS.md), "Things that
   bite").
 - `k8srca tools validate` runs the same tool checks without touching the platform.
 

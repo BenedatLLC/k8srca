@@ -24,7 +24,7 @@ resources, frozen at build time. That is the wrong half to put in a skill:
 
 - **k8stools answers it live.** An agent investigating an incident can read the
   current state during the investigation that needs it. k8srca's own rule says
-  so: "Snapshots go stale; tools do not" (CLAUDE.md).
+  so: "Snapshots go stale; tools do not" (AGENTS.md).
 - **Frozen state misleads.** A scenario capture showed `ad` with
   `ready_replicas: 0`, an instant in a crash loop, which an agent could read as
   a property of the service.

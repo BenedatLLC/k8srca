@@ -196,7 +196,7 @@ One per application: hotel-reservation, social-network, astronomy-shop.
   [design §3.7](../designs/014-sregym.md#37-environment-and-the-architecture-skill)), **not**
   `change_history`, and nothing from SREGym's fault generators or problem files.
 - kubewiki has a local-chart source (`HelmChartRef.local`, `values` as a list, `sets`), cached by
-  the chart's contents. It runs `helm template` under CLAUDE.md's exception: offline,
+  the chart's contents. It runs `helm template` under AGENTS.md's exception: offline,
   `KUBECONFIG=/dev/null`.
 - Built wikis are **inputs, not code**. They are kept in the suite repo with their source commits
   and digests, so arm A syncs them as local skills and arm B uses the same bytes.

@@ -339,7 +339,7 @@ looked up again for each container.
 | Layer | Pinned by | Notes |
 | --- | --- | --- |
 | **Agent config** | The platform. `sessions.create(agent={type:"agent", id, version})` | Pinned explicitly from `state.json`. The string shorthand would resolve to the latest version at creation, which also works; the explicit version makes sessions reproducible |
-| **Skills** | `skills: [{type:"custom", skill_id, version: "latest"}]` | `"latest"`, not a number. Pinning the concrete version `sync` published breaks delivery without an error: the platform rewrites a pinned id to a numeric form when it snapshots the agent onto a session, and the skills endpoint rejects it ([CLAUDE.md](../CLAUDE.md), "Things that bite"). The snapshot taken at session creation still fixes a session's skills |
+| **Skills** | `skills: [{type:"custom", skill_id, version: "latest"}]` | `"latest"`, not a number. Pinning the concrete version `sync` published breaks delivery without an error: the platform rewrites a pinned id to a numeric form when it snapshots the agent onto a session, and the skills endpoint rejects it ([AGENTS.md](../AGENTS.md), "Things that bite"). The snapshot taken at session creation still fixes a session's skills |
 | **Sandbox image** | **Ours** | Containers are per work item ([001 §3.2](001-architecture.md#32-containers-per-work-item-workspace-per-session)), so a moving tag would swap code mid-conversation. The poller records the tag in the session's workspace on its first work item and reuses it for later ones |
 
 The image pinning has no platform support, and it needs two halves. Recording the reference per

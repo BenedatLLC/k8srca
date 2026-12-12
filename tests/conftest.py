@@ -2,7 +2,7 @@
 
 The scenarios' captures and pinned skills live in the scenario data
 repository, fetched by digest on first use. Tests must be hermetic
-(CLAUDE.md), so fetching is off here, and a test that reads a scenario whose
+(AGENTS.md), so fetching is off here, and a test that reads a scenario whose
 data nobody fetched skips, saying how to fetch it. Run `uv run k8srca
 scenario fetch` once and every such test runs.
 """

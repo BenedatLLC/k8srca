@@ -119,7 +119,7 @@ refuses one estimated over it. Corrections that must survive regeneration go in
 
 **Cluster access goes through k8stools only.** The live sources read the cluster
 through the k8stools MCP server, never with the Kubernetes client or `kubectl`
-(CLAUDE.md, enforced by `tests/test_no_direct_cluster_access.py`). That holds
+(AGENTS.md, enforced by `tests/test_no_direct_cluster_access.py`). That holds
 for every generator.
 
 **Declared and documented sources are official and pinned.** The chart and the
@@ -150,7 +150,7 @@ build and a rebuild needs no network.
 
 - **The chart** is downloaded from the chart repository and rendered with
   `helm template`, offline and with no cluster credential. That is the one
-  helm command k8srca runs (CLAUDE.md); it needs the `helm` binary installed.
+  helm command k8srca runs (AGENTS.md); it needs the `helm` binary installed.
   Without the install's own values file, it renders the chart's defaults, so a
   declared value can differ from what was deployed for that reason alone.
 - **The docs** are a shallow, sparse git checkout of one path at one commit.
@@ -452,4 +452,4 @@ committed case loads and that the files it names exist.
    test sources, and its `format` matches what it writes.
 4. Read live data only through an MCP server. A generator that needs a
    capability the server lacks gets it added there, not worked around
-   (CLAUDE.md).
+   (AGENTS.md).

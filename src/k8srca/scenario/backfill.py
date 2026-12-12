@@ -9,7 +9,7 @@ nothing in it happened after the capture, the history read today is the history
 the capture's world had, with every age shifted back to the capture's instant.
 
 So this reads each captured workload's history through k8stools (the MCP
-server, never the Kubernetes API -- CLAUDE.md), shifts its ages to
+server, never the Kubernetes API -- AGENTS.md), shifts its ages to
 `captured_at`, and refuses the whole merge if any revision or ConfigMap write
 falls after the capture: that would splice two worlds together, which a
 scenario exists not to do (004 §6.1).

@@ -8,7 +8,7 @@ is the only supported channel (001 F2). The worker downloads them into
 Agents reference each skill at version "latest", not at a pinned id. Pinning
 a `skver_...` id looks right and breaks delivery: when the platform snapshots
 the agent onto a session it rewrites the id to a numeric form, which the skills
-endpoint then rejects (CLAUDE.md, "Things that bite"; `sync.resolve_skills`).
+endpoint then rejects (AGENTS.md, "Things that bite"; `sync.resolve_skills`).
 The cost is that a session's skill content is resolved when the session starts,
 not fixed at sync.
 

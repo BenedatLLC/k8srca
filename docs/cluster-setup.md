@@ -436,7 +436,7 @@ Two limits, worth stating when the agent reads the history:
 - **Deployments only.** StatefulSets and DaemonSets keep history differently.
 
 This reads through `get_replicaset_summaries`, added in **k8stools 1.2.0**.
-k8srca never touches the Kubernetes API itself — see `CLAUDE.md` — so the
+k8srca never touches the Kubernetes API itself — see `AGENTS.md` — so the
 k8stools container must be on **2.3.0 or later**, the version k8srca pins;
 `arch build` fails with the version it needs if the tool is absent.
 
@@ -460,7 +460,7 @@ cluster:
 - no admin or lifecycle API.
 
 The cluster's owner applies it with helm, as they installed the chart.
-k8srca does not (CLAUDE.md).
+k8srca does not (AGENTS.md).
 
 **Before.** Read the release's current values. The overlay is applied with
 `--reuse-values`, so it changes only what it names, and you should know what

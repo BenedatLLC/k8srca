@@ -1,4 +1,4 @@
-"""k8srca must never touch the Kubernetes API directly (CLAUDE.md).
+"""k8srca must never touch the Kubernetes API directly (AGENTS.md).
 
 All cluster access goes through the k8stools MCP server. A second code path
 would mean a second process holding cluster credentials, and would not be bound
@@ -45,13 +45,13 @@ class TestNoDirectClusterAccess:
                     root = alias.name.split(".")[0]
                     assert root not in FORBIDDEN_MODULES, (
                         f"{path} imports {alias.name}. Cluster access goes through the "
-                        f"k8stools MCP server; add a tool to k8stools instead (CLAUDE.md)."
+                        f"k8stools MCP server; add a tool to k8stools instead (AGENTS.md)."
                     )
             elif isinstance(node, ast.ImportFrom) and node.module:
                 root = node.module.split(".")[0]
                 assert root not in FORBIDDEN_MODULES, (
                     f"{path} imports from {node.module}. Cluster access goes through the "
-                    f"k8stools MCP server; add a tool to k8stools instead (CLAUDE.md)."
+                    f"k8stools MCP server; add a tool to k8stools instead (AGENTS.md)."
                 )
 
     def test_does_not_load_a_kubeconfig(self, path):
@@ -87,7 +87,7 @@ class TestNoDirectClusterAccess:
                         continue
                     raise AssertionError(
                         f"{path} builds a {consts[0]!r} command. Cluster access goes "
-                        f"through the k8stools MCP server (CLAUDE.md).")
+                        f"through the k8stools MCP server (AGENTS.md).")
             elif isinstance(node, ast.Call):
                 for arg in node.args:
                     if (isinstance(arg, ast.Constant) and isinstance(arg.value, str)
@@ -95,10 +95,10 @@ class TestNoDirectClusterAccess:
                         head = arg.value.strip().split()[:1]
                         assert not (head and head[0] in FORBIDDEN_BINARIES), (
                             f"{path} shells out to {head[0]!r}. Cluster access goes "
-                            f"through the k8stools MCP server (CLAUDE.md).")
+                            f"through the k8stools MCP server (AGENTS.md).")
 
 
 def test_the_rule_is_documented():
-    """The test enforces it; CLAUDE.md has to explain why, or it reads as arbitrary."""
-    text = Path("CLAUDE.md").read_text()
+    """The test enforces it; AGENTS.md has to explain why, or it reads as arbitrary."""
+    text = Path("AGENTS.md").read_text()
     assert "never touches the Kubernetes API directly" in text

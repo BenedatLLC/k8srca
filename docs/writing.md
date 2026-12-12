@@ -86,7 +86,7 @@ when copied. Each kind of fact has one home:
 | How a change is carried out and measured, and what happened | Its plan |
 | A design's status | Its front matter and the [design index](../designs/README.md#index) |
 
-A summary elsewhere (README, CLAUDE.md, todo.md) links to the home rather than repeating it. When
+A summary elsewhere (README, AGENTS.md, todo.md) links to the home rather than repeating it. When
 a summary and the home disagree, the home wins and the summary is corrected.
 
 ## Structure of a design or plan

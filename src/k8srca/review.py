@@ -30,7 +30,7 @@ not the evidence record. It asks one question of each sentence: does it say
 only what its cited facts say? Its flags go back in the revision turn.
 
 Every check reads only the workspace, which holds what the model already
-saw. None makes a cluster call (CLAUDE.md).
+saw. None makes a cluster call (AGENTS.md).
 """
 
 from __future__ import annotations
