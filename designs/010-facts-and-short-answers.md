@@ -398,7 +398,12 @@ one that only restates the earlier answer; so is a reply whose record holds only
 to it. Asked to cite there, the agent cited an unrelated fact or wrote an off-form marker, which
 no check read and rendering posted as written (#57). Two changes answer that: the inventory tools
 derive facts (the table in §3.3), so an inventory answer has something true to cite, and an
-off-form marker is flagged and, like a marker that names no fact, dropped when rendered. A reply
+off-form marker is flagged, so the revision turn asks for it rewritten. Rendering leaves an
+off-form marker as written, unlike a marker that names no fact: in saved scenario answers they
+were ranges and lists meant as real citations (`[F5-F14]`, `[F17/F23]`) and claims written
+inside the brackets (`[F21 shows its last restart was 12 days ago]`), in 33 of 457 answers, and
+dropping them deleted both. Whether the marker form should take ranges and lists is open
+([#70](https://github.com/BenedatLLC/k8srca/issues/70)). A reply
 whose claims no recorded fact covers is still asked to cite one; #57's e2e runs did not reach
 that case after the inventory facts, and nothing yet shows how often it arises.
 

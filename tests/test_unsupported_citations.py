@@ -7,8 +7,11 @@ unrelated fact, or a bracket in a form no check reads, `[F1: the
 investigator's namespace listing]`, which was posted as written. Both look
 like grounded answers to a reader.
 
-Part 1: a bracket that starts like a marker but is not one is flagged and
-dropped. Part 2 (option (a) on the issue): the inventory tools derive facts,
+Part 1: a bracket that starts like a marker but is not one is flagged, so the
+revision turn asks for it rewritten, and rendering leaves it as written. An
+earlier version dropped it, and #57's offline comparison showed that deleting
+the agent's own claims and citations it meant (`[F21 shows its last restart was
+12 days ago]`, `[F5-F14]`). Part 2 (option (a) on the issue): the inventory tools derive facts,
 so an inventory answer has something true to cite.
 """
 
@@ -60,12 +63,33 @@ def pod(name: str, ns: str, ready: int, total: int) -> dict:
 
 # -- part 1: what looks like a marker -----------------------------------------------
 
+#: Off-form brackets from saved scenario answers (#57's offline comparison):
+#: citations meant as real ones, and claims written inside the brackets.
+FROM_SCENARIOS = [
+    "[F5-F14]", "[F28\u2013F34]", "[F7\u2011F12]", "[F17/F23]", "[F1,F7-F9]",
+    "[F14, F15, events]", "[F6 \u2014 exit reason is \"Error\", not OOM]",
+    "[F21 shows its last restart was 12 days ago]", "[F7-style facts for both]",
+]
+
+
 @pytest.mark.parametrize("answer", OFF_FORM)
-def test_an_off_form_marker_is_dropped_from_the_posted_answer(tmp_path, answer):
+def test_an_off_form_marker_is_posted_as_written(tmp_path, answer):
     ws = workspace(tmp_path, [UNRELATED])
-    posted = render_workspace(answer, ws)
-    assert "[F" not in posted
-    assert posted.rstrip().endswith(".") or posted.rstrip().endswith("exist")
+    assert render_workspace(answer, ws) == answer
+
+
+@pytest.mark.parametrize("bracket", FROM_SCENARIOS)
+def test_the_scenario_forms_are_flagged_and_kept_word_for_word(tmp_path, bracket):
+    ws = workspace(tmp_path, [UNRELATED])
+    answer = f"Pulled 13149 times [F1], and more {bracket}."
+    assert malformed_markers(answer) == [bracket]
+    [flag] = [p for p in answer_problems(answer, ws) if "look like fact markers" in p]
+    assert bracket in flag
+    r = render(answer, FactLog(ws).facts)
+    assert r.prose == f"Pulled 13149 times [1], and more {bracket}."
+    # Nothing inside it is lost from the length check either.
+    without = render("Pulled 13149 times [F1], and more.", FactLog(ws).facts)
+    assert r.words == without.words + len(bracket.split())
 
 
 @pytest.mark.parametrize("answer", OFF_FORM)
@@ -94,10 +118,11 @@ def test_a_trailing_space_inside_the_brackets_is_off_form():
     assert malformed_markers("x [F1 ]") == ["[F1 ]"]
 
 
-def test_an_off_form_marker_carries_no_figures_into_the_check(tmp_path):
+def test_a_figure_inside_an_off_form_marker_is_still_checked(tmp_path):
+    """It is a claim the reader sees, so it needs a fact like any other."""
     ws = workspace(tmp_path, [UNRELATED])
     problems = answer_problems("Pulled 13149 times [F1] [F1: also 4242 elsewhere].", ws)
-    assert not any("4242" in p for p in problems if p.startswith("These figures"))
+    assert any("4242" in p for p in problems if p.startswith("These figures"))
 
 
 # -- part 2: the inventory tools state facts --------------------------------------

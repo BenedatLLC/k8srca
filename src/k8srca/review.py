@@ -190,9 +190,10 @@ def answer_problems(answer: str, workspace: Path) -> list[str]:
                    f"wrote for them.")
     if r.malformed:
         out.append(f"{', '.join(r.malformed)} look like fact markers but are not in their "
-                   f"form, so they are dropped. Write each as [F<n>], or [F<n>, F<m>] for "
-                   f"several, with nothing else in the brackets, citing only facts that "
-                   f"`kb_query.py facts` lists; or remove it.")
+                   f"form, so no note is printed for them and a reader sees them as written. "
+                   f"Write each as [F<n>], or [F<n>, F<m>] for several, naming every fact "
+                   f"(no ranges), with nothing else in the brackets; put any words that were "
+                   f"inside them in the sentence.")
     if facts and not r.cited:
         out.append("It cites no facts. Mark each finding with the facts it rests on, "
                    "as [F<n>].")
