@@ -127,6 +127,7 @@ src/k8srca/
   cluster.py       - derived facts: docker gateway, TLS names, tunnels
   session.py       - creating and consuming Managed Agents sessions
   timing.py        - where a session's wall clock went
+  archive.py       - copying finished runs and workspaces to the shared run archive (#71)
   evidence.py      - every MCP result saved to the workspace for scripts (design 007 §6.1)
   review.py        - the host's check of a final answer, and its revision turn (007 §6.1)
   facts/           - the facts layer: tool results stated as facts by code (010 §3)
@@ -187,6 +188,7 @@ uv run k8srca scenario rescore F                        # saved checklist verdic
 uv run k8srca scenario compare F                        # F against the last run, side by side
 uv run k8srca scenario baseline --agreement G           # the last run becomes the baseline; G: `scenario checklist F --grades 3` on its answers
 uv run k8srca holdout doctor --root ~/holdout          # the hold-out kit (design 006): run by its author, not us
+uv run k8srca archive push                             # finished runs and workspaces to the shared archive (docs/run-archive.md)
 ```
 
 ## Testing

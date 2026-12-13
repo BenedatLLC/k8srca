@@ -2759,5 +2759,88 @@ def slack_check(
     raise typer.Exit(1 if failed else 0)
 
 
+archive_app = typer.Typer(no_args_is_help=True,
+                          help="The shared archive of scenario runs and session workspaces (#71)")
+app.add_typer(archive_app, name="archive")
+
+
+def _archive_settings():
+    from .archive import ArchiveError, ArchiveSettings
+
+    load_dotenv()
+    try:
+        settings = ArchiveSettings.from_env()
+    except ArchiveError as exc:
+        typer.secho(f"FAIL  {exc}", fg="red", err=True)
+        raise typer.Exit(2) from exc
+    if settings is None:
+        typer.secho("no archive: set K8SRCA_ARCHIVE_DIR and K8SRCA_ARCHIVE_GROUP in .env "
+                    "(docs/run-archive.md)", fg="yellow", err=True)
+        raise typer.Exit(2)
+    return settings
+
+
+@archive_app.command("push")
+def archive_push(
+    dry_run: bool = typer.Option(False, "--dry-run", help="Say what would be copied; copy nothing"),
+    min_age: int = typer.Option(600, "--min-age",
+                                help="Seconds since a run file or workspace last changed "
+                                     "before it counts as finished"),
+    config_path: str = typer.Option("k8srca.yaml", "--config"),
+):
+    """Copy finished run files and session workspaces to the archive.
+
+    Only adds: a file already there with the same bytes is skipped, and one with
+    different bytes is reported, never overwritten. Hold-out runs and symbolic
+    links are refused. Everything created is readable by the archive's group only.
+    """
+    from .archive import ArchiveError, host_name, push
+
+    settings = _archive_settings()
+    cfg = config_mod.load(config_path)
+    try:
+        report = push(Path(".k8srca"), cfg.sandbox.workspaces_dir(), settings,
+                      min_age=min_age, dry_run=dry_run)
+    except ArchiveError as exc:
+        typer.secho(f"FAIL  {exc}", fg="red", err=True)
+        raise typer.Exit(2) from exc
+    dest = settings.root / host_name()
+    verb = "would copy" if dry_run else "copied"
+    typer.echo(f"{verb} {len(report.copied)} files to {dest}; {report.unchanged} already there")
+    if report.too_recent:
+        typer.echo(f"left for later, changed in the last {min_age}s: "
+                   f"{', '.join(report.too_recent)}")
+    for line in report.refused:
+        typer.secho(f"refused  {line}", fg="yellow")
+    for line in report.conflicts:
+        typer.secho(f"CONFLICT {line}: the archive holds different bytes; not overwritten",
+                    fg="red")
+    raise typer.Exit(1 if report.conflicts else 0)
+
+
+@archive_app.command("status")
+def archive_status(config_path: str = typer.Option("k8srca.yaml", "--config")):
+    """The archive's settings, whether this user can push, and what each host holds."""
+    from .archive import ArchiveError, check_group, host_name
+
+    settings = _archive_settings()
+    typer.echo(f"archive  {settings.root}  group {settings.group}  this host {host_name()}")
+    failed = False
+    try:
+        check_group(settings.group)
+        typer.secho("ok    you can push", fg="green")
+    except ArchiveError as exc:
+        typer.secho(f"FAIL  {exc}", fg="red")
+        failed = True
+    if not settings.root.is_dir():
+        typer.secho(f"FAIL  {settings.root} is not a directory: is it mounted?", fg="red")
+        raise typer.Exit(1)
+    for host in sorted(p for p in settings.root.iterdir() if p.is_dir()):
+        runs = len(list((host / "runs").glob("*.jsonl")))
+        workspaces = len(list((host / "workspaces").glob("sesn_*")))
+        typer.echo(f"  {host.name:20} {runs:5} run files  {workspaces:5} workspaces")
+    raise typer.Exit(1 if failed else 0)
+
+
 if __name__ == "__main__":
     app()
