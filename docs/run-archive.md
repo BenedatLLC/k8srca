@@ -42,21 +42,25 @@ every machine** that mounts the archive.
 
 ## Setting it up
 
-Once, by an administrator, on every machine that mounts the archive (here gid 2001; pick one
-that is free on all of them):
+Our archive uses the group `cluster` with gid 888. Once, by an administrator, on every machine
+that mounts the archive (check first that the gid is free there: `getent group 888`):
 
 ```bash
-sudo groupadd -g 2001 k8srca
-sudo usermod -aG k8srca <user>        # for each developer
+sudo groupadd -g 888 cluster
+sudo usermod -aG cluster <user>       # for each developer
 ```
 
 Once, on the NFS server (root on a client is usually squashed and cannot change ownership),
-for the archive's root:
+for the archive's root. The server needs only the number: with `sec=sys` it checks numeric ids.
+On our QNAP, over SSH as an administrator, where the `cluster` export is `/share/cluster`:
 
 ```bash
-sudo chgrp 2001 <export>/k8srca-runs
-sudo chmod 2770 <export>/k8srca-runs
+chgrp 888 /share/cluster/k8srca-runs
+chmod 2770 /share/cluster/k8srca-runs
 ```
+
+Don't edit that folder's permissions in the QNAP's web interface afterwards: with its advanced
+folder permissions on, a change there can rewrite these.
 
 The push sets the group and modes on everything it creates, so this is needed only for the
 root. Until it is done, the root stays open to every user on every machine: they can list the
@@ -66,7 +70,7 @@ Then, on each machine, in `.env`:
 
 ```bash
 K8SRCA_ARCHIVE_DIR=/mnt/cluster-data/k8srca-runs
-K8SRCA_ARCHIVE_GROUP=k8srca
+K8SRCA_ARCHIVE_GROUP=cluster
 ```
 
 Log in again after being added to the group. `uv run k8srca archive status` says whether you
