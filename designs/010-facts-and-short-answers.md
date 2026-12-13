@@ -250,7 +250,7 @@ and by [design 012](012-log-evidence.md), on the same pattern.
 | `k8s_get_logs_for_pod_and_container` | the span a plain log result shows, against the span the log has (012) |
 | `k8s_get_networkpolicy_summaries` | each policy's ingress and egress effect and the pods it selects (012) |
 | `k8s_get_namespaces` | the namespace list, and each namespace that is not `Active` ([#57](https://github.com/BenedatLLC/k8srca/issues/57)) |
-| `k8s_get_pod_summaries` | per namespace: how many pods, and how many have every container ready (`pods_ready`); never "running", since the result gives no phase (#57) |
+| `k8s_get_pod_summaries` | per namespace: how many pods, and how many have every container ready (`pods_ready`); never "running", since the result gives no phase ([#57](https://github.com/BenedatLLC/k8srca/issues/57)) |
 
 The knowledge-base facts that need scope reasoning are derived where a result settles them:
 - `killed_in_every_retained_life`: from the last termination and the span of the back-off events,
