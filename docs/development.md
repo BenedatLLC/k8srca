@@ -124,6 +124,9 @@ How to read a live run:
   itself: a question and a follow-up through the orchestrator, one short session.
 - Do not read or run anything held out
   ([constitution P4](constitution.md#p4-hold-out-tests-stay-unread)).
+- After a run, `uv run k8srca archive push` copies its run file and session workspaces to the
+  shared [run archive](run-archive.md), so the offline checks and regrading can read them from
+  any machine. It never copies hold-out runs.
 
 Before a live run, check [process.md §2](process.md#2-tripwires)'s warning signs. If one has
 fired, stop and decide (continue, change the plan, or close the step) before spending more.
