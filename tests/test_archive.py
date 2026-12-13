@@ -140,6 +140,21 @@ def test_a_symbolic_link_is_refused_and_not_followed(machine, tmp_path):
     assert not any(b"not ours" in b for b in files(settings.root).values())
 
 
+@pytest.mark.parametrize("linked", ["runs", "scenario", "workspaces"])
+def test_a_linked_source_directory_stops_the_push(machine, tmp_path, linked):
+    """A link above the files: once listed, they look like ordinary files."""
+    local, workspaces, settings = machine
+    elsewhere = tmp_path / "elsewhere"
+    target = {"runs": local / "scenario" / "runs", "scenario": local / "scenario",
+              "workspaces": workspaces}[linked]
+    target.rename(elsewhere)
+    target.symlink_to(elsewhere)
+    age(local)
+    with pytest.raises(ArchiveError, match="symbolic link"):
+        do_push(machine)
+    assert files(settings.root) == {}
+
+
 def test_nothing_is_copied_unless_the_user_is_in_the_group(machine):
     local, workspaces, settings = machine
     with pytest.raises(ArchiveError, match="does not exist"):

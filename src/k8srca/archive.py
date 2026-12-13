@@ -171,6 +171,18 @@ class _Copier:
                 self.file(here / name, dest / rel, f"{label}/{rel}")
 
 
+def _linked(path: Path, local: Path) -> Path | None:
+    """The first symbolic link among `path` and its parents down from `local`
+    (`local` included); only `path` itself when it is not under `local`. The
+    files and workspaces are each checked again as they are copied: this is for
+    a source directory, whose contents look like ordinary files once listed."""
+    chain = [path]
+    if path.is_relative_to(local):
+        chain = [local, *(local / Path(*path.relative_to(local).parts[:i + 1])
+                          for i in range(len(path.relative_to(local).parts)))]
+    return next((p for p in chain if p.is_symlink()), None)
+
+
 def push(local: Path, workspaces: Path, settings: ArchiveSettings, *,
          host: str | None = None, min_age: float = MIN_AGE_S, dry_run: bool = False,
          now: float | None = None) -> PushReport:
@@ -179,13 +191,18 @@ def push(local: Path, workspaces: Path, settings: ArchiveSettings, *,
     gid = check_group(settings.group)
     if not settings.root.is_dir():
         raise ArchiveError(f"{settings.root} is not a directory: is the archive mounted?")
+    runs = local / "scenario" / "runs"
+    for root in (runs, workspaces):
+        linked = _linked(root, local)
+        if linked is not None:
+            raise ArchiveError(f"{linked} is a symbolic link: the push copies only what is "
+                               f"really under {local}, so nothing was copied")
     now = time.time() if now is None else now
     report = PushReport()
     copier = _Copier(gid, dry_run, report)
     base = settings.root / (host or host_name())
 
     sources: list[tuple[Path, Path, str]] = []
-    runs = local / "scenario" / "runs"
     if runs.is_dir():
         sources += [(p, base / "runs" / p.name, f"runs/{p.name}")
                     for p in sorted(runs.glob("*.jsonl"))]
