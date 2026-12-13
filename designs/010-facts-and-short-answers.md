@@ -20,7 +20,7 @@ replaces:
   - 007 §6.1 completeness check and model reviewer
   - "008 §3.1 answer, §6.2 rubric as main grade, §7 reviewer"
 related: ["001", "002", "004", "007", "008", "012"]
-last_updated: 2026-12-02
+last_updated: 2026-12-12
 ---
 
 # 010 — Facts in code, short answers, checklist grading
@@ -249,6 +249,8 @@ and by [design 012](012-log-evidence.md), on the same pattern.
 | `k8s_get_log_pattern_summary` | how many lines of a log's whole retained span match a pattern, first and last match, and the span (012) |
 | `k8s_get_logs_for_pod_and_container` | the span a plain log result shows, against the span the log has (012) |
 | `k8s_get_networkpolicy_summaries` | each policy's ingress and egress effect and the pods it selects (012) |
+| `k8s_get_namespaces` | the namespace list, and each namespace that is not `Active` ([#57](https://github.com/BenedatLLC/k8srca/issues/57)) |
+| `k8s_get_pod_summaries` | per namespace: how many pods, and how many have every container ready (`pods_ready`); never "running", since the result gives no phase ([#57](https://github.com/BenedatLLC/k8srca/issues/57)) |
 
 The knowledge-base facts that need scope reasoning are derived where a result settles them:
 - `killed_in_every_retained_life`: from the last termination and the span of the back-off events,
@@ -378,22 +380,32 @@ can stay qualitative: "killed for memory at every start".
 **Host checks before posting** (`answer_problems` in [src/k8srca/review.py](../src/k8srca/review.py),
 on with `review.answer: true`):
 - every marker names a fact in the record;
+- no bracket starts like a marker without being one, such as `[F1: the namespace listing]`
+  ([#57](https://github.com/BenedatLLC/k8srca/issues/57));
 - the answer cites at least one fact;
 - the prose is at most 300 words (`MAX_WORDS`), not counting the Evidence block or the markers;
 - every number in the prose appears in a fact the answer cites, so "300Mi" passes where a cited
   fact says 300Mi. Single-digit numbers are not checked. Lines from a "Next steps" heading on are
   not checked, since a figure there is advice, such as a limit to try.
 
-When the session's record holds no facts, a reply has nothing it could cite: an inventory question
-answered by a tool with no fact deriver, or a follow-up in a session that recorded none. Then only
-the first check (any marker it carries must resolve, and the message says to remove one that does
-not) and the length check run. Asking such a reply to cite made the agent invent markers or spend
+When the session's record holds no facts, a reply has nothing it could cite: a question answered
+by a tool with no fact deriver, or a follow-up in a session that recorded none. Then only the
+marker checks (any marker it carries must resolve, and the message says to remove one that does
+not; none may be off-form) and the length check run. Asking such a reply to cite made the agent invent markers or spend
 the turn trying to record a fact ([#49](https://github.com/BenedatLLC/k8srca/issues/49)). The
 record holds every turn's facts, so a follow-up in a session that has any is checked in full, even
 one that only restates the earlier answer; so is a reply whose record holds only facts unrelated
-to it. The agent may then cite one for a claim it does not support, or write a marker that does
-not match the marker pattern, such as `[F1: the namespace listing]`, which no check and no
-rendering sees ([#57](https://github.com/BenedatLLC/k8srca/issues/57)).
+to it. Asked to cite there, the agent cited an unrelated fact or wrote an off-form marker, which
+no check read and rendering posted as written (#57). Two changes answer that: the inventory tools
+derive facts (the table in §3.3), so an inventory answer has something true to cite, and an
+off-form marker is flagged, so the revision turn asks for it rewritten. Rendering leaves an
+off-form marker as written, unlike a marker that names no fact: in saved scenario answers they
+were ranges and lists meant as real citations (`[F5-F14]`, `[F17/F23]`) and claims written
+inside the brackets (`[F21 shows its last restart was 12 days ago]`), in 33 of 457 answers, and
+dropping them deleted both. Whether the marker form should take ranges and lists is open
+([#70](https://github.com/BenedatLLC/k8srca/issues/70)). A reply
+whose claims no recorded fact covers is still asked to cite one; #57's e2e runs did not reach
+that case after the inventory facts, and nothing yet shows how often it arises.
 
 If any check fails, the host sends the failures back to the session as one revision turn (a
 further user message asking for the last reply again, revised for these findings; "the complete

@@ -16,3 +16,11 @@ budget:
   # jvm's, until calibration runs set this one's (004).
   max_tool_calls: 50
   max_usd: 0.70
+
+# Results the inventory facts derive from (#57): what an inventory question,
+# such as "which namespaces exist?", reads. Every pod, not one namespace's.
+record_calls:
+  - tool: get_namespaces
+    arguments: {}
+  - tool: get_pod_summaries
+    arguments: {}
