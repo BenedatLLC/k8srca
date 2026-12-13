@@ -84,6 +84,16 @@ The commands that read run files take their paths, so an archived run is read in
 uv run k8srca scenario regrade /mnt/cluster-data/k8srca-runs/<host>/runs/<file>.jsonl
 ```
 
+Reading an archived run still writes on this machine:
+
+- `scenario rescore` overwrites `.k8srca/scenario/last-run.json`, the default comparison point
+  for `scenario compare` and what `scenario baseline` promotes. Rescoring another machine's run
+  replaces your own last run there, and the old file is not kept anywhere. Copy it aside first
+  if you still need it.
+- `scenario regrade`, `rescore` and `checklist` each write a new run file to
+  `.k8srca/scenario/runs/`, and the next `archive push` copies it under this host's name. Delete
+  it before pushing if it was only a look at someone else's run.
+
 Code that needs a run's session workspace finds it with `k8srca.archive.find_workspace`, which
 looks on this machine first and then under every host in the archive; `run_files` lists the
 local and archived run files with where each came from.
