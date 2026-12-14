@@ -237,8 +237,15 @@ class TestMetrics:
     def test_memory_at_the_limit_from_the_start_of_each_life(self, facts):
         [f] = about(facts, "default/Deployment/ad", "lives")
         assert f.kb == ["not memory_grows_within_life[C]"]
-        # 977 near the limit from the first sample, 165 rising to it, of 1142 shaped lives
-        assert "977" in f.statement and "1142" in f.statement and "0 stay clear" in f.statement
+        # Most lives are near the limit from the first sample and the rest rise
+        # to it; none stays clear. The counts are checked against each other,
+        # not as recorded: a re-recording's window can drop a life at its edge.
+        m = re.search(r"(\d+) have two or more memory samples; in (\d+) memory is near the "
+                      r"limit from the first sample, (\d+) rise to it within \S+, and 0 stay "
+                      r"clear of it", f.statement)
+        assert m, f.statement
+        shaped, first, rise = map(int, m.groups())
+        assert first + rise == shaped and first > rise
 
     def test_lives_too_short_to_sample_show_no_shape(self, facts):
         [f] = about(facts, "default/Deployment/fraud-detection", "lives")

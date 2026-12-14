@@ -182,8 +182,9 @@ def test_the_recorded_inventory_results_state_their_facts():
 
     d = Path(__file__).parent / "scenarios" / "nothing-is-wrong" / "results"
     out = []
-    for name in ("0021-k8s_get_namespaces.json", "0022-k8s_get_pod_summaries.json"):
-        e = json.loads((d / name).read_text())
+    for tool in ("k8s_get_namespaces", "k8s_get_pod_summaries"):
+        [path] = d.glob(f"*-{tool}.json")
+        e = json.loads(path.read_text())
         r = e.get("structured") or json.loads(e["text"][0])
         out += [f.statement for f in derive(e["tool"].split("_", 1)[1], e["arguments"], r)]
     assert out == [
