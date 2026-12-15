@@ -108,8 +108,10 @@ def test_workspace_dependencies_reach_the_sandbox_image():
 #: workload report a Deployment's rollout strategy, its Services' routing and
 #: the admission webhooks called for its pods, and adds
 #: get_webhook_configurations (k8stools #39, #40, #41), all of which the facts
-#: layer reads (issues #26, #27, #28).
-K8STOOLS_FLOOR = (4, 7, 0)
+#: layer reads (issues #26, #27, #28); 4.8.0 gives each pod its phase, status
+#: reason and message, and the namespace health result its Failed pods
+#: (k8stools #48), which the facts layer reads (#74).
+K8STOOLS_FLOOR = (4, 8, 0)
 
 
 def test_k8stools_floor_matches_the_tools_actually_used():

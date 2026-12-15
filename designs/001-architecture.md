@@ -22,7 +22,7 @@ not_built:
 waits_on: []
 replaces: []
 related: ["002", "003", "005", "010"]
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 ---
 
 # 001 — Architecture
@@ -308,7 +308,7 @@ main source.
 read-only tools: namespace and workload reports, container statuses, logs (one pod, many pods, and
 pattern counts over a whole log), events, nodes, deployments, statefulsets, services, configmaps,
 PVCs, ReplicaSet history, NetworkPolicies, admission webhook configurations and recent writes to
-a namespace's objects. We run version 4.7.0 (pinned in
+a namespace's objects. We run version 4.8.0 (pinned in
 [`docker/compose.yaml`](../docker/compose.yaml)). Its secret redaction (AWS keys, JWTs, PEM
 blocks, and values under names containing `key`, `secret`, `token`, `password` or `credential`)
 is on by default, and we never turn it off.

@@ -779,7 +779,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "anthropic", specifier = ">=0.40.0" },
-    { name = "k8stools", specifier = ">=4.7.0" },
+    { name = "k8stools", specifier = ">=4.8.0" },
     { name = "kubewiki", editable = "packages/kubewiki" },
     { name = "mcp", specifier = ">=2.3.0" },
     { name = "promtools", marker = "extra == 'dev'", editable = "packages/promtools" },
@@ -794,7 +794,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "k8stools"
-version = "4.7.0"
+version = "4.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "kubernetes" },
@@ -804,9 +804,9 @@ dependencies = [
     { name = "rich" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9a/6c/a8e3ce5c00af81418ef589fb49e8fbb79e16b0396bb874aacf76b0d9df78/k8stools-4.7.0.tar.gz", hash = "sha256:cadf0ce566a62197148fc072ce7d639fe757136451e9663bdecaccf44cf1f08f", size = 673426, upload-time = "2026-11-22T02:41:01.303Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/71/7d/9e9cf2d59f6632b84fa92233170b90f2374c2c875d62e9be9e6abc9fdc41/k8stools-4.8.0.tar.gz", hash = "sha256:444c7b94e3e72df9d827ef5a8b31e0bebdd0a721845423c291a0c593faeec164", size = 679013, upload-time = "2026-12-14T00:47:57.732Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/93/78/285747150454039a0960909c291dd753c7b39c326857443269f4ccbc1271/k8stools-4.7.0-py3-none-any.whl", hash = "sha256:0c4787e8b0c9e875a31b858d3f79b8321379260580f6140f2f9ccb926f6a3ff6", size = 196392, upload-time = "2026-11-22T02:40:59.631Z" },
+    { url = "https://files.pythonhosted.org/packages/64/96/f59ade8b3aa8e8238e9f7894f0f3d02a818049bc65fc10c9617d0a0361c4/k8stools-4.8.0-py3-none-any.whl", hash = "sha256:baa060fb3a791c2c4b246b10c5f24402916ce5477753656562ba62722d719a3b", size = 197482, upload-time = "2026-12-14T00:47:56.568Z" },
 ]
 
 [[package]]

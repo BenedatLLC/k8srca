@@ -54,14 +54,67 @@ def namespace_health(args: dict, r: dict) -> list[Fact]:
                          "restarts": w.get("restarts")}, text,
                         scope="replica counts and the last termination, as read"))
         out += _rollout(_subject(ns, kind, name), name, w)
-    healthy = r.get("healthy") or []
+    # k8stools 4.8.0 lists a pod nothing owns that ran to completion among the
+    # healthy, as "Pod/x Succeeded": a finished pod, not a workload with its
+    # replicas ready, so it is stated apart.
+    healthy, finished = [], []
+    for line in r.get("healthy") or []:
+        m = _SUCCEEDED.match(line)
+        (finished.append(m.group(1)) if m else healthy.append(line))
     if healthy:
         out.append(Fact(f"{ns}/namespace", "workloads_ready", len(healthy),
                         f"{len(healthy)} other workloads in {ns} have all their desired "
                         f"replicas ready, no pod waiting for a node, and no failing "
                         f"rollout condition",
                         scope="as read at this moment, not how long they have been so"))
+    if finished:
+        out.append(Fact(f"{ns}/namespace", "pods_succeeded", finished,
+                        f"{len(finished)} pod{'' if len(finished) == 1 else 's'} in {ns} that "
+                        f"nothing owns ran to completion (phase Succeeded): "
+                        + ", ".join(finished),
+                        scope="their phase as read; a finished pod has no container ready"))
+    # Every pod in phase Failed in the namespace, healthy workloads' included
+    # (4.8.0); each workload's own failed_pods repeats its part of this list.
+    for line in r.get("failed_pods") or []:
+        label, _, rest = line.partition(": ")
+        kind, _, name = label.partition("/")
+        if f := _failed_pod(_subject(ns, kind, name), name, rest):
+            out.append(f)
     return out
+
+
+#: A healthy line for a pod nothing owns that ran to completion (k8stools 4.8.0):
+#: "Pod/migrate Succeeded", or "Pod/migrate Succeeded, 1 restarts".
+_SUCCEEDED = re.compile(r"Pod/(\S+) Succeeded(?:,.*)?", re.S)
+
+#: A pod in phase Failed, as k8stools 4.8.0 writes it: "ad-1-old: Failed
+#: (Evicted), pod age 1d0h: The node was low on resource: memory. ...", the
+#: reason and message only when the pod's status has them.
+_FAILED = re.compile(r"(?P<pod>[^:\s]+): Failed(?: \((?P<reason>[^)]*)\))?, "
+                     r"pod age (?P<age>\S+?)(?:: (?P<message>.*))?", re.S)
+
+
+def _failed_pod(W: str, name: str, line: str) -> Fact | None:
+    """One pod in phase Failed. A line in another format states nothing."""
+    m = _FAILED.fullmatch(line)
+    if not m:
+        return None
+    reason, message = m.group("reason"), m.group("message")
+    kb = []
+    if reason == "Evicted":
+        kb.append("pod_status_reason_evicted[P]")
+        if message:
+            kb.append("eviction_message_states_reason[P]")
+    pod = m.group("pod")
+    # A pod nothing owns is its own workload: "pod x", not "x's pod x".
+    who = f"pod {pod}" if W.split("/")[1:] == ["Pod", pod] else f"{name}'s pod {pod}"
+    return Fact(W, "pod_failed", {"pod": pod, "reason": reason, "message": message},
+                f"{who} is in phase Failed"
+                + (f" ({reason})" if reason else "") + (f": {message}" if message else ""),
+                scope=f"the pod's age ({m.group('age')}) is since it was created: Kubernetes "
+                      f"keeps a Failed pod until it is deleted and doesn't record when it "
+                      f"failed",
+                kb=kb)
 
 
 def _rollout(W: str, name: str, r: dict) -> list[Fact]:
@@ -498,10 +551,15 @@ def namespaces(args: dict, r: Any) -> list[Fact]:
     return out
 
 
+#: Pod phases in the order a count lists them; any other value follows.
+_PHASES = ("Running", "Pending", "Succeeded", "Failed", "Unknown")
+
+
 def pod_summaries(args: dict, r: Any) -> list[Fact]:
     """How many pods each namespace has, and how many have every container ready
-    (#57). The result gives no pod phase, so "running" is not stated: a
-    completed Job's pod counts as a pod that is not ready."""
+    (#57); and from k8stools 4.8.0, how many are in each phase (#74). A pod
+    without a phase (a recording made before 4.8.0) is counted as having none
+    recorded, never as running."""
     rows = r.get("result") if isinstance(r, dict) else r
     by_ns: dict[str, list[dict]] = {}
     for p in rows or []:
@@ -517,7 +575,26 @@ def pod_summaries(args: dict, r: Any) -> list[Fact]:
                         f"{ns} has {len(pods)} pod{'' if len(pods) == 1 else 's'}, {ready} with "
                         f"every container ready",
                         scope=scope))
+        if f := _phases(ns, pods, scope):
+            out.append(f)
     return out
+
+
+def _phases(ns: str, pods: list[dict], scope: str) -> Fact | None:
+    """A namespace's pods by phase; nothing when no pod has one recorded."""
+    counts: dict[str, int] = {}
+    for p in pods:
+        if p.get("phase"):
+            counts[p["phase"]] = counts.get(p["phase"], 0) + 1
+    if not counts:
+        return None
+    order = [ph for ph in _PHASES if ph in counts] + sorted(set(counts) - set(_PHASES))
+    parts = [f"{counts[ph]} {ph}" for ph in order]
+    if unknown := len(pods) - sum(counts.values()):
+        parts.append(f"{unknown} with no phase recorded")
+    return Fact(f"{ns}/namespace", "pods_phase", {ph: counts[ph] for ph in order},
+                f"{ns} has {len(pods)} pod{'' if len(pods) == 1 else 's'}: " + ", ".join(parts),
+                scope=f"{scope}; the phase as the API gives it")
 
 
 def workload_report(args: dict, r: dict) -> list[Fact]:
@@ -537,6 +614,7 @@ def workload_report(args: dict, r: dict) -> list[Fact]:
     for u in r.get("usage") or []:
         out += _usage(W, u)
     out += _rollout(W, name, r)
+    out += [f for line in r.get("failed_pods") or [] if (f := _failed_pod(W, name, line))]
     if fs := events.get("FailedScheduling"):
         out.append(Fact(W, "pod_unschedulable", fs.get("count"),
                         f"a pod of {name} cannot be scheduled: "
