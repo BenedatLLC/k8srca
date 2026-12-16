@@ -155,6 +155,11 @@ that defines the term in full.
 : The numbered reference to a fact that the agent writes in its answer. The orchestrator turns
   markers into numbered notes and prints the cited facts in an Evidence block.
 
+**Comparison fact** (planned, not built)
+: A fact the worker derives from the facts already recorded rather than from one tool result, so
+  that it can compare subjects read in several results, such as which namespace has the most
+  pods. [Design 016 §3.1](../designs/016-citation-coverage.md#31-comparison-facts-derived-across-results).
+
 **Scope (of a fact)**
 : How much of the system's history a fact covers, such as "events cover the last 10 days" or
   "the last termination only". Kubernetes keeps little history, so a fact says what it covers.
