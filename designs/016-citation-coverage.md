@@ -36,6 +36,10 @@ one-off fixes that [process.md §2](../docs/process.md#2-tripwires) stopped afte
 [#57](https://github.com/BenedatLLC/k8srca/issues/57)). Read 010 §3 (the facts layer) and §5.2
 (the markers and the host checks) first.
 
+Its adversarial review ([designs/README.md](README.md#an-adversarial-review-before-approval))
+is [#77](https://github.com/BenedatLLC/k8srca/issues/77), run by Codex from the goal and the evidence before the design. The owner's answer to
+each of its points is not yet written here (§7).
+
 ## 1. Problem
 
 Each fix since #49 closed one way an answer could look cited without being so, and each
@@ -703,6 +707,8 @@ now.
 
 ## 7. Open questions
 
+- [ ] Answer each point of the adversarial review, [#77](https://github.com/BenedatLLC/k8srca/issues/77), in this design: taken, or rejected with
+      the reason. Needed before the design moves to approved. Owner.
 - [ ] Whether 016 becomes the measured design, the one design allowed to spend the
       live-evaluation budget
       ([constitution P5](../docs/constitution.md#p5-one-measured-design-at-a-time)), for §6's two
