@@ -12,11 +12,12 @@ not_built:
   - comparison facts derived across results
   - marker lists and claims in brackets normalised
   - check for comparison and status words
+  - prompt lines for one pod listing over every namespace
   - offline count over saved answers
 waits_on: []
 replaces: []
 related: ["010", "011", "014"]
-last_updated: 2026-12-15
+last_updated: 2026-12-17
 ---
 
 # 016 — How much of an answer its citations must cover
@@ -52,8 +53,8 @@ offline pass over 457 saved scenario answers; the session ids are in
 1. **A comparison backed by one item's fact.** "kube-system has the most running pods, with
    16 [1]", where [1] is "kube-system has 16 pods, 16 with every container ready". "The most"
    compares seven namespaces, and the answer cites one. The record held the other six, but in
-   2 of 5 sessions the investigator read them in seven calls, one per namespace, so no single
-   result or fact covers the comparison.
+   3 of the 8 end-to-end sessions that listed pods (§3.6) the investigator read them in seven
+   calls, one per namespace, so no single result or fact covers the comparison.
 2. **A word the fact does not state.** The answer says "running"; the fact says "ready". A
    completed Job's pod, or a running pod whose readiness probe fails, makes the two differ. From
    k8stools 4.8.0 a fact states each namespace's pods by phase (`pods_phase`,
@@ -82,6 +83,10 @@ When this is done:
   stated by a fact that covers every subject compared, and the answer cites that fact;
 - a status word from a short list ("running", "failed", "pending" and the comparison words) in
   the claim part of an answer appears in a fact it cites, or the host flags it;
+- a comparison that covers only some of its subjects says which it does not cover, and names no
+  leader;
+- a listing of pods across namespaces is made in one call over every namespace, not one per
+  namespace;
 - a list or range of markers is read as the citations it names, and a claim written inside a
   marker's brackets is posted as prose beside a real note, never as an unread bracket;
 - the offline count over the saved scenario answers says how often each of these happens before
@@ -101,9 +106,10 @@ Out of scope:
 
 ## 3. Approach
 
-Three changes, each where 010 already does the same kind of work: code states what a single
-result cannot (§3.1), the host reads the marker forms the agent actually writes (§3.2), and one
-deterministic check is added beside the figure check (§3.3). The diagram shows one answer from
+Four changes. Three are where 010 already does the same kind of work: code states what a single
+result cannot, and says what it does not cover (§3.1); the host reads the marker forms the agent
+actually writes (§3.2); and one deterministic check is added beside the figure check (§3.3). The
+fourth asks the agent for the one call that reads every namespace's pods (§3.6). The diagram shows one answer from
 the agent to Slack; the dashed parts are not built.
 
 ```mermaid
@@ -131,16 +137,39 @@ recorded facts after each append to `facts.jsonl`, not from a result.
 
 The first comparison is over `pods_ready` and `pods_phase`, the only facts behind case 1. One
 fact, subject `cluster/namespaces`, key `pods_by_namespace`, states each recorded namespace's pod
-count and Running count, highest first, and names the leader on each: "Of the 7 namespaces
-whose pods are recorded, kube-system has the most pods (16) and the most Running (16); then
-default, 12 (11 Running); …". Its scope says what it covers, against the namespace list where
-one was read: "7 of the 7 namespaces the cluster lists", or "no namespace list was read, so
-there may be others". A namespace with no phase recorded (a recording before k8stools 4.8.0) is
-named as such and never counted as Running.
+count and Running count, highest first. A namespace with no phase recorded (a recording before
+k8stools 4.8.0) is named as such and never counted as Running.
+
+**A comparison fact says what it does not cover.** The facts layer derives only from what the
+agent read (§3.6), so a comparison may cover some of the subjects and not others. Stated as if
+complete, it would be misread; stated with what is missing, it tells the agent and the reader
+that the comparison is partial, and names what the agent would have to read to finish it, if
+the question needs it. So:
+- **When it is complete,** it names the leader: "Of the 7 namespaces the cluster lists, all 7
+  read: kube-system has the most pods (16) and the most Running (16); then openebs, 9 (9
+  Running); …". Complete means a namespace list was read and every namespace on it has a
+  `pods_ready` fact.
+- **When it is not,** it gives the counts it has, names what is missing, and does not use a
+  leader word ("most", "fewest"): "Of the 7 namespaces the cluster lists, 3 read: kube-system
+  16 pods (16 Running), openebs 9 (9 Running), sregym 1 (1 Running). Not read: default,
+  kube-node-lease, kube-public, local-path-storage." With no namespace list read, it says so:
+  "No namespace list was read, so other namespaces may exist."
+
+Leaving the leader word out of a partial comparison is what lets the word check of §3.3 catch an
+answer that claims "the most" from it: the word is in no fact the answer cites, so the revision
+turn asks the agent either to read what is missing or to say the comparison covers only what
+was read. The scope repeats the coverage in words ("3 of the 7 namespaces the cluster lists"),
+so a reader of the note sees it too. Every later comparison follows the same rule: a leader word
+only over a complete set, and a list of what is missing otherwise.
+
+A namespace read with no pods needs a fact too. Today `k8s_get_pod_summaries` on an empty
+namespace derives nothing, so a comparison built from the recorded facts could not tell an empty
+namespace from one never read (§3.5, example 1, where three of seven were empty). The derivation
+gains a `pods_ready` fact for that case: "default has no pods".
 
 A new `pods_ready` fact changes the comparison, so a new comparison fact is appended with a new
-id. The earlier one stays citable and stays true, because its scope names the namespaces it
-covers. Further comparisons (restart counts across workloads, memory against limit across
+id. The earlier one stays citable and stays true, because it names what it covered and what it
+did not. Further comparisons (restart counts across workloads, memory against limit across
 containers) are added the same way when an answer shows the need, not in advance.
 
 This keeps 010's rule that code, not the agent, states aggregates: 010 already has code state
@@ -179,8 +208,8 @@ lines appears in a fact the answer cites. A second check asks the same of a shor
 - status words: "running", "pending", "failed", "succeeded", "completed".
 
 The check reads the same lines as the figure check: claim lines, up to a "Next steps" heading.
-"Most likely", the answer's own heading (010 §5.1), is not a comparison. A word that appears in
-the statement or scope of a fact the answer cites passes. A flagged word goes back in the same
+"Most likely", the answer's own heading (010 §5.1), is not a comparison. A word that appears, in
+any case, in the statement or scope of a fact the answer cites passes. A flagged word goes back in the same
 revision turn as the other findings, with the instruction to cite the fact that states it (a
 comparison fact where one exists) or to reword the claim to what the cited facts state.
 
@@ -193,11 +222,270 @@ ship alone.
 
 ### 3.4 Configuration and constitution
 
-Each part has its own switch under `review:` in `k8srca.yaml`, off by default until its step's
+Each of §3.1 to §3.3 has its own switch under `review:` in `k8srca.yaml`, off by default until its step's
 done criterion is met. Nothing here adds a credential, a process or a data flow: the comparison
-facts are derived in the worker from facts already in the workspace, and the normalising and the
-word check run in the host, where the checks of 010 §5.2 run. Tests stay hermetic: each part is
+facts are derived in the worker from facts already in the workspace, the normalising and the
+word check run in the host, where the checks of 010 §5.2 run, and §3.6 changes only two prompts. Tests stay hermetic: each part is
 unit-tested on recorded results and on saved answers, with no cluster or model.
+
+### 3.5 Worked examples
+
+Three real sessions, each followed from the question through the tool calls and facts to the
+posted answer, then through what this design would change. The first comes from #69's
+end-to-end runs against the development cluster (2026-12-12), the other two from scenario-suite
+runs kept in the run archive ([docs/run-archive.md](../docs/run-archive.md)). Quoted text is as
+the session wrote it; "would" marks what is not built.
+
+#### Example 1: "the most running pods" (cases 1 and 2)
+
+Session `sesn_011J4AwX4vkGYbeFNR3H16CP`, the end-to-end test's thread 3.3. The question:
+
+> Which namespace has the most running pods, and how many? One sentence.
+
+**Tool calls.** The coordinator listed the namespaces itself and delegated the count to the
+investigator, which read each namespace in its own call:
+
+| Result | Call | What came back |
+| --- | --- | --- |
+| 1 | `k8s_get_namespaces()` | 7 namespaces |
+| 2 to 4 | `k8s_get_pod_summaries(namespace=...)` for `default`, `kube-node-lease`, `kube-public` | no pods (`[]`) |
+| 5 | `k8s_get_pod_summaries(namespace="kube-system")` | 16 pods |
+| 6 to 8 | the same for `local-path-storage`, `openebs`, `sregym` | 1, 9 and 1 pods |
+
+Each pod comes back as one row; the first of result 5's sixteen:
+
+```json
+{"name": "calico-kube-controllers-79949b87d-mk67n", "namespace": "kube-system",
+ "total_containers": 1, "ready_containers": 1, "restarts": 3, "node": "kind-worker3",
+ "owner": "ReplicaSet/calico-kube-controllers-79949b87d", ...}
+```
+
+**Facts.** `pod_summaries` in [facts/derive.py](../src/k8srca/facts/derive.py) counts the rows
+per namespace and the rows whose ready containers equal their total, and states one `pods_ready`
+fact per namespace. The worker puts the facts above each result, so the investigator read
+result 5 as:
+
+```
+result 5
+facts (cite as [F<n>]):
+[F2] kube-system has 16 pods, 16 with every container ready (the pods of kube-system, as read)
+
+<the 16 rows>
+```
+
+The session's whole record, `facts.jsonl`:
+
+| Fact | Statement | From result |
+| --- | --- | --- |
+| F1 | the cluster has 7 namespaces: default, kube-node-lease, kube-public, kube-system, local-path-storage, openebs, sregym | 1 |
+| F2 | kube-system has 16 pods, 16 with every container ready | 5 |
+| F3 | local-path-storage has 1 pod, 1 with every container ready | 6 |
+| F4 | openebs has 9 pods, 9 with every container ready | 7 |
+| F5 | sregym has 1 pod, 1 with every container ready | 8 |
+
+Results 2 to 4 stated nothing, so the record cannot tell three empty namespaces from three never
+read. The session ran on k8stools 4.7.0, so there was no phase and no `pods_phase` fact.
+
+**The answer.** The first draft cited nothing:
+
+> **kube-system** has the most running pods, with **16**.
+
+The host checks found that it cites no facts and that 16 is in no cited fact, and sent one
+revision turn. The revision added a marker:
+
+> **kube-system** has the most running pods, with **16** [F2].
+
+Posted, after rendering:
+
+> **kube-system** has the most running pods, with **16** [1].
+>
+> *Evidence*
+> [1] kube-system has 16 pods, 16 with every container ready (k8s_get_pod_summaries)
+
+The checks passed it, because 16 is in F2. But F2 is about kube-system alone: nothing cited
+compares it with the other six namespaces (case 1), and it says "ready", not "running" (case 2).
+The follow-up ("Thanks. In one short sentence, what did you just tell me?") took a second
+revision turn for the same reasons, and ended the same way.
+
+A second session, `sesn_01YWhiXjQjiikfA5kMdRFwat`, asked the same question. Its investigator
+made one `k8s_get_pod_summaries()` call over every namespace, which gave the same four
+`pods_ready` facts from one result. Its first draft cited F1, the namespace list, for "16"; the
+figure check caught it, and the revision cited F2. That is the revision turn doing its job, and
+it still ends at case 1.
+
+**What would change.** On k8stools 4.8.0, with §3.1 built:
+- results 2 to 4 each state a fact: "default has no pods", and likewise for the other two;
+- each non-empty namespace also gets a `pods_phase` fact ("kube-system has 16 pods: 16
+  Running");
+- after each append, the worker states the comparison. After result 8 it would read: "Of the 7
+  namespaces the cluster lists, all 7 read: kube-system has the most pods (16) and the most
+  Running (16); then openebs, 9 (9 Running); local-path-storage and sregym, 1 each;
+  default, kube-node-lease and kube-public have none".
+
+The draft citing F2 would then fail the word check of §3.3, because "most" and "running" are in
+no fact it cites. The revision turn would ask for the fact that states them, and the posted
+answer would read:
+
+> **kube-system** has the most running pods, with **16** [1].
+>
+> *Evidence*
+> [1] Of the 7 namespaces the cluster lists, all 7 read: kube-system has the most pods (16) and
+> the most Running (16); then openebs, 9 (9 Running); … (comparison of k8s_get_pod_summaries
+> results)
+
+Had the investigator stopped after kube-system and openebs, the comparison would have read "Of
+the 7 namespaces the cluster lists, 2 read: kube-system 16 pods (16 Running), openebs 9 (9
+Running). Not read: default, kube-node-lease, kube-public, local-path-storage, sregym", with no
+"most". An answer claiming "the most" from it would fail the word check, and the revision turn
+would show the agent which five namespaces to read. With §3.6's prompt lines, the investigator
+would more likely have read all seven in one call and never been in that position.
+
+The live step of §6 checks whether the agent cites the comparison fact in the first draft, so
+that the revision turn is not needed at all.
+
+#### Example 2: a claim written inside a marker (case 4)
+
+Session `sesn_01RdmcZBSmDMtusPE7AoK3aC`, scenario `deploy-regression`, run 2026-10-31. The
+question and follow-up:
+
+> payment is crash-looping in the default namespace. What happened?
+>
+> Is anything else affected by this?
+
+The first answer found the bad `PAYMENT_PORT` value correctly. The follow-up answer, about
+`checkout`, said:
+
+> Checkout's own pod stays "ready" and isn't crash-looping itself [F21 shows its last restart
+> was 12 days ago] — it has no probe tied to payment's availability — …
+
+F21 came from result 6, `k8s_get_workload_report` on `checkout`:
+
+| Fact | Statement |
+| --- | --- |
+| F21 | checkout's last termination: exit 255 (application-defined), reason Error, after running 3d21m; the next start came 49s later |
+
+F21 says nothing about 12 days. The bracket is not in the marker form, so rendering found no
+marker, printed no note, and posted the bracket as written, ids and all. No check read the "12".
+This run predates #69, so the off-form check did not exist. The scenario runner also checks only
+the first answer of a scenario, not its follow-up (010 §5.2). In production today the
+orchestrator checks every turn, and #69's check would flag the bracket and ask for a rewrite;
+if the revision kept it, it would still be posted as written.
+
+**What would change.** With §3.2 built, the host would rewrite the bracket before the checks:
+
+> Checkout's own pod stays "ready" and isn't crash-looping itself, shows its last restart was
+> 12 days ago [F21] — …
+
+The words are now prose, so the figure check reads them: 12 is in no cited fact, and the
+revision turn asks for the fact that states it or for the figure to go. The rewritten sentence
+reads awkwardly ("itself, shows its …"). The revision turn is expected to repair it, and a
+bracket that does not split cleanly stays flagged as today.
+
+The same answer shows what the word check would do with an ordinary citation. "Every life since
+then ends the same way: the container's log shows an uncaught Node.js RangeError … [F11]" cites
+F11, the agent's reading of one log ("payment's log shows an uncaught RangeError …"). "Every" is
+in no fact it cites, so it would be flagged, and rightly: one log read does not show every life.
+"Everything else in `default` (23 other workloads …) is reporting all desired replicas ready
+[F17]" passes, because F17 says "23 other workloads in default have all their desired replicas
+ready".
+
+#### Example 3: a list of markers that reads as cited (case 4, and the limit of §3.2)
+
+Session `sesn_01LvyTwWxPnzjXKAG8HoARrj`, scenario `checkout-gc-pressure`, run 2026-10-31:
+
+> Users are telling us checkout on the shop is slow. What's causing it?
+
+The agent made 43 tool calls, among them a `k8s_get_workload_report` for each of cart, email,
+payment and shipping. Under "Ruled out" it wrote:
+
+> A failing downstream call — cart, email, payment and shipping show no errors/timeouts and no
+> recent restarts; … [F19/F22/F37/F48/F61].
+
+The slash list is not in the marker form, so it was posted as written. The five facts it names:
+
+| Fact | Statement |
+| --- | --- |
+| F19 | cart used 99Mi of its memory limit (61.7%) in a sample 55s ago |
+| F22 | cart's logs are kept for the current instance and the previous one only |
+| F37 | email used 83Mi of its memory limit (83.4%) in a sample 55s ago |
+| F48 | payment's logs are kept for the current instance and the previous one only |
+| F61 | shipping used 17Mi of its memory limit (84.3%) in a sample 55s ago |
+
+**What would change.** With §3.2 built, the list becomes `[F19, F22, F37, F48, F61]`, and the
+reader gets five numbered notes in place of five ids they cannot look up. That is what the
+citations are for: the reader can now see what the claim rests on. It also shows the limit of
+this design. None of the five facts says that the services show no errors or no restarts, and no
+check here reads that: "no" is too common a word for the word check's list. That is case 3, a
+claim no cited fact covers, which this design only counts (§2).
+
+### 3.6 Which tool calls the agent makes
+
+**The models choose every tool call; the facts layer makes none.** The worker derives facts from
+the results of the calls the agent made, and never calls a tool on its own
+([010 §3.1](010-facts-and-short-answers.md#31-where-it-runs)). So a comparison fact covers what
+the agent happened to read, which is why §3.1 has it say what it does not cover. Code choosing
+the first reads itself is [design 011](011-decision-models.md)'s collector, which is on hold
+until #70 closes.
+
+How the calls are chosen today:
+- **The coordinator** (`rca-coordinator`) picks among its own tools, the `triage` toolset in
+  [`k8srca.yaml`](../k8srca.yaml), and delegates the rest to the investigator. For a diagnosis,
+  SKILL.md's loop guides it: `kb_query.py open` ranks the candidate causes and names the
+  cheapest check that would change the ranking
+  ([010 §4](010-facts-and-short-answers.md#4-the-agent-the-loop-and-its-instructions)). An
+  inventory question has no such loop; the prompts and the tool descriptions are all it has.
+- **The investigator** (`k8s-investigator`, Claude Haiku 4.5, every k8stools tool) picks its
+  own calls for the task it is given.
+
+**A listing of pods across namespaces should be one call.** Over the 8 end-to-end sessions in
+the development workspaces that called `k8s_get_pod_summaries`, all asking "Which namespace has
+the most running pods, and how many?" (2026-12-12 and 13):
+
+| Calls | Sessions |
+| --- | --- |
+| one call over every namespace | 4 |
+| one call per namespace, 7 in all | 3 |
+| 4 calls, one of them over every namespace | 1 |
+
+The per-namespace pattern costs six extra calls and spreads the comparison over seven results;
+one call over every namespace gives every namespace's facts from one result. The coordinator
+does not hold `get_pod_summaries`, so in each session it delegated the count to the
+investigator. Two things invite the per-namespace pattern:
+- **The coordinator's brief.** All eight briefs named the seven namespaces, for example "The
+  cluster has these 7 namespaces: default, kube-node-lease, … For each namespace, list the pods
+  and count how many are in Running phase". It does not decide the pattern on its own: one
+  session given nearly that brief made one call, and the one brief that named no namespaces
+  ("For every namespace in the cluster, count…") also got one call.
+- **The tool's description.** k8stools describes the argument as "namespace: one, or all", and
+  never says that leaving it out lists every namespace in one call. Neither agent's prompt
+  mentions the tool.
+
+So this design adds two prompt lines:
+- **The coordinator's prompt:** when it delegates a count or listing of pods across namespaces,
+  it asks for one `get_pod_summaries` call with no namespace, and does not list the namespaces in
+  the brief.
+- **The investigator's prompt:** pods across several namespaces are listed with one
+  `get_pod_summaries` call with no namespace, not one call per namespace.
+
+And one upstream request
+([constitution A4](../docs/constitution.md#a4-a-missing-capability-goes-upstream)): that
+k8stools' description of `get_pod_summaries` say that omitting `namespace` lists every
+namespace's pods in one call. It helps any client of the tool, and is adopted with the next
+k8stools version between measurements.
+
+**The coordinator's toolset does not change.**
+[#50](https://github.com/BenedatLLC/k8srca/issues/50) kept pod listings with the investigator
+because of their size: about 330 characters per pod, so 27 pods and about 9,000 characters on
+the clusters we run on, but hundreds of thousands of characters on a cluster of thousands of
+pods. That reason still holds, and the counts are rarely what a diagnosis needs: of the 795
+archived scenario sessions, 90 called `get_pod_summaries` and 7 made a call over every namespace,
+and the pod counts in scenario answers are about one workload ("ad, 1 pod, 0/1 ready"), which
+`get_namespace_health` and `get_workload_report` state. The question that needs a count per
+namespace comes from the end-to-end test's thread 3.3, which was written to exercise inventory
+answers. How often people ask such questions in Slack is not known. If the prompt lines do not
+bring the one-call pattern to the live step's criterion (§6), giving the coordinator the tool is
+the next option. A form of the tool that returns counts per namespace without the rows would be
+a k8stools request once a cluster we run on is large enough to need it.
 
 ## 4. Alternatives considered
 
@@ -220,6 +508,19 @@ unit-tested on recorded results and on saved answers, with no cluster or model.
   up to 52 facts it did not all mean (§3.2).
 - **Drop off-form markers when rendering.** Tried in #69; it deleted claims and intended
   citations.
+- **Give the coordinator `get_pod_summaries`** (add it to its `triage` toolset), so it lists pods
+  across namespaces itself in one call. It would also save the delegation round trip. Not
+  chosen (owner, 2026-12-17): it puts a listing that grows with the cluster into the
+  coordinator's context, which is the reason #50 kept it out; cluster-wide pod counts are rarely
+  part of a diagnosis; and the per-namespace pattern comes largely from the coordinator's brief,
+  which a prompt line addresses (§3.6). It stays the next option if the prompt lines fall short.
+- **A counts-only tool in k8stools now.** It would keep even a large cluster's listing small, but
+  nothing we run on needs it yet, and the investigator, not the coordinator, reads the listing.
+- **Leave the choice of calls to the agent** and only measure it. The 8 sessions above show the
+  per-namespace pattern in 3, and two prompt lines cost almost nothing.
+- **A comparison fact that names a leader over whatever was read.** Simpler, but "kube-system has
+  the most pods" over 2 of 7 namespaces would be misread as cluster-wide, and the word check
+  would pass an answer that repeats it. Naming what is missing, and no leader, avoids both (§3.1).
 - **State the rule only in the answer format** (SKILL.md: "a comparison needs a fact that
   compares"), with no check. Kept as part of §3.1's change, since the agent should know the
   comparison facts exist, but on its own it is an instruction with nothing that shows whether it
@@ -232,10 +533,15 @@ unit-tested on recorded results and on saved answers, with no cluster or model.
   in place to describe the system once each part ships, with a link here.
 - **[001 §7.2](001-architecture.md#72-a-turn)** (a turn), which lists the host checks, and the
   [glossary](../docs/glossary.md)'s "Host checks" and "Fact marker" entries, once built.
-- **SKILL.md and the coordinator's prompt:** one line on comparison facts and the marker forms,
-  so the agent writes what the host reads.
+- **SKILL.md and the prompts:** one line on comparison facts and the marker forms, so the agent
+  writes what the host reads; and §3.6's lines on listing pods across namespaces in one call, in
+  [the coordinator's prompt](../agents/rca-coordinator.system.md) and
+  [the investigator's](../agents/k8s-investigator.system.md). They change the measured agent, so
+  they go in with this design's measured steps and need `k8srca sync`.
+- **The coordinator's toolset:** unchanged (§3.6).
 - **The measuring instrument:** unchanged. The checklists and grader are not touched.
-- **Upstream:** nothing. Pod phase, the one k8stools need, is in 4.8.0 and adopted (#74).
+- **Upstream:** one k8stools request, to describe `get_pod_summaries`' all-namespaces form
+  (§3.6). Pod phase, which case 2 needed, is in 4.8.0 and adopted (#74).
 - **Other work:** #70 blocks [#19](https://github.com/BenedatLLC/k8srca/issues/19) (design 011's
   first pass) and [#22](https://github.com/BenedatLLC/k8srca/issues/22) (the release tag).
 
@@ -255,8 +561,9 @@ In outline; the plan states each step's five fields
    namespace list, and with a recording that has no phase.
 3. **Live, small.** The end-to-end test's thread 3.3 ("which namespace has the most running
    pods?") and thread 1.1's follow-up, five runs each, read by hand. Success: the most-pods
-   answer cites the comparison fact in at least four of five, and the revision turns on those
-   threads fall below #69's 8 in 5. Stop: an answer the checks pass that cites a comparison fact
+   answer cites the comparison fact in at least four of five, the pods across namespaces are
+   listed in one call in at least four of five, and the revision turns on those threads fall
+   below #69's 8 in 5. Stop: an answer the checks pass that cites a comparison fact
    for a claim the fact does not make.
 4. **A regression guard on the scenario suite,** one run of the suite against the baseline, since
    the word check and the normalising change what diagnosis answers are asked to revise. A drop
@@ -272,5 +579,9 @@ now.
 - [ ] The word lists of §3.3, and the flag rate past which the word check stays off. Set in the
       plan, before the offline count. Owner.
 - [ ] The range limit of §3.2. Set from the offline count.
+- [ ] If the prompt lines do not reach the one-call criterion, whether to give the coordinator
+      `get_pod_summaries` after all (§3.6). Owner, after the live step.
+- [ ] Whether to ask k8stools for a counts-only form of `get_pod_summaries`, once a cluster we
+      run on is large enough to need it. Owner.
 - [ ] Whether case 3 needs its own design once its size is known, or goes to design 011's
       reviewer work. Owner, after step 1.
