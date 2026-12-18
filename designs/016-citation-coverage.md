@@ -81,8 +81,9 @@ cited the namespace list for "16 pods", and the revision cited kube-system's pod
 When this is done:
 - a comparison or aggregate over several subjects ("the most", "the only", "all", "none") is
   stated by a fact that covers every subject compared, and the answer cites that fact;
-- a status word from a short list ("running", "failed", "pending" and the comparison words) in
-  the claim part of an answer appears in a fact it cites, or the host flags it;
+- a comparison or status word from a short list ("most", "all", "running", "failed" and the
+  like) in the claim part of an answer is backed by a cited fact of the kind that states it
+  (§3.3), or the host flags it;
 - a comparison that covers only some of its subjects says which it does not cover, and names no
   leader;
 - a listing of pods across namespaces is made in one call over every namespace, not one per
@@ -157,7 +158,8 @@ the question needs it. So:
   "No namespace list was read, so other namespaces may exist."
 
 Leaving the leader word out of a partial comparison is what lets the word check of §3.3 catch an
-answer that claims "the most" from it: the word is in no fact the answer cites, so the revision
+answer that claims "the most" from it: a leader word passes only from a comparison fact that
+states it, so the revision
 turn asks the agent either to read what is missing or to say the comparison covers only what
 was read. The scope repeats the coverage in words ("3 of the 7 namespaces the cluster lists"),
 so a reader of the note sees it too. Every later comparison follows the same rule: a leader word
@@ -204,22 +206,48 @@ agent's claims, so nothing here deletes text.
 
 The figure check (`uncited_numbers` in
 [src/k8srca/facts/render.py](../src/k8srca/facts/render.py)) asks that every number in the claim
-lines appears in a fact the answer cites. A second check asks the same of a short list of words:
-- comparison words: "most", "fewest", "least", "only", "all", "every", "none", "no other";
-- status words: "running", "pending", "failed", "succeeded", "completed".
+lines appears in a fact the answer cites. A second check asks that a short list of words is
+backed by a cited fact **of the kind that can state it**, not merely by a cited fact that
+contains the word (owner, 2026-12-18; §4 says why). There are three groups of words, and each
+group names the kinds of fact that back it. The kinds are sets of fact keys kept beside the
+check; the plan fixes the lists before the offline count (§6 step 1):
+
+| Words | Backed by | Kinds today |
+| --- | --- | --- |
+| **Leader words:** "most", "fewest", "least" | a cited **comparison fact** (§3.1) whose statement uses the word | `pods_by_namespace` (planned) |
+| **Quantifiers:** "all", "every", "none", "only", "no other" | a cited **aggregate fact**: one code states over a whole set, such as a namespace's pods, a namespace's workloads, the nodes, or every life a container's record keeps | the comparison facts, `pods_ready`, `workloads_ready`, `nodes_ready`, `namespaces`, `killed_in_every_retained_life` |
+| **Status words:** "running", "pending", "failed", "succeeded", "completed" | a cited **phase fact** that names that phase ("completed" is phase Succeeded) | `pods_phase`, `pod_failed`, `pods_succeeded` |
+
+- **A leader word must also appear in the comparison fact.** A partial comparison names no
+  leader (§3.1), so it is a comparison fact that still cannot back "the most".
+- **A quantifier need not appear in the fact.** Aggregate facts word their quantifiers in
+  different ways ("all 3 nodes are Ready", "16 with every container ready", "default has no
+  pods"), and what makes them back "all" is that code counted the whole set.
+- **Facts the agent recorded never back these words** (`by: agent`, 010 §3.4). They are the
+  agent's reading of one result, not a count code made.
+- **A fact of the wrong kind never backs them,** whatever its wording. A `pods_ready` fact never
+  backs "running", and a fact whose scope reads "the pods of every namespace, as read" does not
+  back "every namespace is healthy".
 
 The check reads the same lines as the figure check: claim lines, up to a "Next steps" heading.
-"Most likely", the answer's own heading (010 §5.1), is not a comparison. A word that appears, in
-any case, in the statement or scope of a fact the answer cites passes. A flagged word goes back in the same
-revision turn as the other findings, with the instruction to cite the fact that states it (a
-comparison fact where one exists) or to reword the claim to what the cited facts state.
+Words match whole and in any case, so "almost" is not "most" and "install" is not "all". "Most
+likely", the answer's own heading (010 §5.1), is not a comparison. Like the figure check, it reads
+the facts the whole answer cites, not the facts of one sentence: matching a sentence's subject to
+a fact's subject is the relevance heuristic #57 rejected as fragile. A flagged word goes back in
+the same revision turn as the other findings, with the instruction to cite the fact that states
+it (a comparison fact where one exists) or to reword the claim to what the cited facts state.
 
-This is crude, and the offline count over saved answers (§6 step 1) decides whether it is
-merged. It passes a word that a cited fact uses about something else ("every container ready"
-lets "all namespaces" through), and it may flag an ordinary sentence. It is in the design because
-it is deterministic and costs nothing at run time, and because the comparison facts of §3.1 give
-a flagged claim something true to cite. If the offline count finds it flags too many correct
-sentences, it is not merged, and §3.1, §3.2 and §3.6 are merged without it (§3.4).
+**When the key sets fall behind.** A new aggregate or phase fact that is not added to its set
+makes its words flagged, never passed: the cost is a revision turn, not an unbacked claim. A unit
+test checks that every key in the sets is one a deriver states.
+
+**What it still passes.** Because it reads the whole answer's citations, a comparison fact cited
+for one sentence backs a leader word in another: "openebs has the most restarts" passes in an
+answer that also cites `pods_by_namespace` with "most" in it. And it may flag an ordinary
+sentence. The offline count over saved answers (§6 step 1) decides whether it is merged. It is in
+the design because it is deterministic, costs nothing at run time, and the comparison facts of
+§3.1 give a flagged claim something true to cite. If the offline count finds it flags too many
+correct sentences, it is not merged, and §3.1, §3.2 and §3.6 are merged without it (§3.4).
 
 ### 3.4 When it is merged, and the constitution
 
@@ -352,8 +380,8 @@ it still ends at case 1.
   Running (16); then openebs, 9 (9 Running); local-path-storage and sregym, 1 each;
   default, kube-node-lease and kube-public have none".
 
-The draft citing F2 would then fail the word check of §3.3, because "most" and "running" are in
-no fact it cites. The revision turn would ask for the fact that states them, and the posted
+The draft citing F2 would then fail the word check of §3.3: F2 is a `pods_ready` fact, neither
+a comparison fact, which "most" needs, nor a phase fact, which "running" needs. The revision turn would ask for the fact that states them, and the posted
 answer would read:
 
 > **kube-system** has the most running pods, with **16** [1].
@@ -414,11 +442,12 @@ bracket that does not split cleanly stays flagged as today.
 
 The same answer shows what the word check would do with an ordinary citation. "Every life since
 then ends the same way: the container's log shows an uncaught Node.js RangeError … [F11]" cites
-F11, the agent's reading of one log ("payment's log shows an uncaught RangeError …"). "Every" is
-in no fact it cites, so it would be flagged, and rightly: one log read does not show every life.
-"Everything else in `default` (23 other workloads …) is reporting all desired replicas ready
-[F17]" passes, because F17 says "23 other workloads in default have all their desired replicas
-ready".
+F11, the agent's reading of one log ("payment's log shows an uncaught RangeError …"). F11 is a
+fact the agent recorded, not an aggregate code counted, so "every" would be flagged, and rightly:
+one log read does not show every life. "Everything else in `default` (23 other workloads …) is
+reporting all desired replicas ready [F17]" passes, because F17 is a `workloads_ready` fact, an
+aggregate over the namespace's workloads: "23 other workloads in default have all their desired
+replicas ready".
 
 #### Example 3: a list of markers that reads as cited (case 4: markers the checks cannot read, and the limit of §3.2)
 
@@ -557,6 +586,14 @@ a k8stools request once a cluster we run on is large enough to need it.
 - **A comparison fact that names a leader over whatever was read.** Simpler, but "kube-system has
   the most pods" over 2 of 7 namespaces would be misread as cluster-wide, and the word check
   would pass an answer that repeats it. Naming what is missing, and no leader, avoids both (§3.1).
+- **Pass a listed word when it appears anywhere in a cited fact** (the first draft of §3.3).
+  Simpler, and it needs no key sets, but common words match by accident. In
+  `sesn_01YWhiXjQjiikfA5kMdRFwat` every `pods_ready` fact's scope reads "the pods of every
+  namespace, as read", so citing any one of them would back "every namespace is healthy"; a
+  `pods_ready` statement ("16 with every container ready") backs "every" for any claim; and a
+  complete comparison fact ("all 7 read: … the most Running") would back every "all", "most" and
+  "running" in the answer. The more facts code states, the more such matches there are. Rejected
+  for checking the kind of fact cited (owner, 2026-12-18).
 - **State the rule only in the answer format** (SKILL.md: "a comparison needs a fact that
   compares"), with no check. Kept as part of §3.1's change, since the agent should know the
   comparison facts exist, but on its own it is an instruction with nothing that shows whether it
@@ -629,7 +666,7 @@ now.
       ([constitution P5](../docs/constitution.md#p5-one-measured-design-at-a-time)), for §6's two
       live steps (step 3, five end-to-end runs of two threads; step 4, a scenario-suite run
       against the baseline), and its budget. Owner.
-- [ ] The word lists of §3.3, and the flag rate past which the word check is not merged. Set in
+- [ ] The word lists and fact-key sets of §3.3, and the flag rate past which the word check is not merged. Set in
       the plan, before the offline count over saved answers (§6 step 1). Owner.
 - [ ] The range limit of §3.2. Set from the offline count (§6 step 1).
 - [ ] An issue for the end-to-end test to build its agents and skill from the working tree, as

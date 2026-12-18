@@ -160,6 +160,12 @@ that defines the term in full.
   that it can compare subjects read in several results, such as which namespace has the most
   pods. [Design 016 §3.1](../designs/016-citation-coverage.md#31-comparison-facts-derived-across-results).
 
+**Aggregate fact, phase fact** (planned, not built, as kinds the host checks)
+: An aggregate fact is one code states over a whole set, such as a namespace's pods or every
+  life a container's record keeps; only one backs "all", "every", "none" or "only" in an answer.
+  A phase fact names a pod phase; only one backs "running", "failed" and the like.
+  [Design 016 §3.3](../designs/016-citation-coverage.md#33-a-check-for-comparison-and-status-words).
+
 **Scope (of a fact)**
 : How much of the system's history a fact covers, such as "events cover the last 10 days" or
   "the last termination only". Kubernetes keeps little history, so a fact says what it covers.
