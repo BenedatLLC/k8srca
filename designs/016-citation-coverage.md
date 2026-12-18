@@ -72,7 +72,8 @@ offline pass over 457 saved scenario answers; the session ids are in
    the revision is posted as written, looking cited.
 
 The checks also cost turns. In #69's runs every one of the five "which namespace has the most
-running pods?" sessions needed a revision turn, 8 in all, and one of five "what did you just
+running pods?" sessions needed a revision turn, 8 in all, each time because the first draft cited
+nothing, and one of five "what did you just
 tell me?" follow-ups needed one. At least one of those revisions was a real catch: a first draft
 cited the namespace list for "16 pods", and the revision cited kube-system's pod fact.
 
@@ -88,8 +89,9 @@ When this is done:
   leader;
 - a listing of pods across namespaces is made in one call over every namespace, not one per
   namespace;
-- a list or range of markers is read as the citations it names, and a claim written inside a
-  marker's brackets is posted as prose beside a real note, never as an unread bracket;
+- a list or range of markers is read as the citations it names; a claim written inside a
+  marker's brackets is sent back for a rewrite, and one that survives the revision is posted as
+  prose beside a real note, never as an unread bracket;
 - the offline count over the saved scenario answers says how often each of these happens before
   and after, and how often the word check flags a sentence that a reader finds correct.
 
@@ -119,11 +121,11 @@ flowchart LR
     D --> L[("facts.jsonl")]
     L -.->|"all facts so far"| X["comparison facts<br/>across results (planned)"]
     X -.-> L
-    A["agent's answer"] -.-> N["normalise markers:<br/>lists, ranges, claims<br/>in brackets (planned)"]
+    A["agent's answer"] -.-> N["normalise markers:<br/>lists and ranges (planned)"]
     N -.-> C["host checks (010 §5.2)<br/>+ comparison and status<br/>words (planned)"]
     L --> C
     C -->|"any finding"| V["one revision turn"]
-    V --> C2["render: notes + Evidence"]
+    V --> C2["render: notes + Evidence;<br/>a surviving claim in brackets<br/>as prose (planned)"]
     C -->|"none"| C2
     C2 --> S["Slack"]
 ```
@@ -149,8 +151,9 @@ that the comparison is partial, and names what the agent would have to read to f
 the question needs it. So:
 - **When it is complete,** it names the leader: "Of the 7 namespaces the cluster lists, all 7
   read: kube-system has the most pods (16) and the most Running (16); then openebs, 9 (9
-  Running); …". Complete means a namespace list was read and every namespace on it has a
-  `pods_ready` fact.
+  Running); …". Complete means a namespace list was read and every namespace on it is covered:
+  it has a `pods_ready` fact, or a result that listed every namespace's pods was read, and the
+  namespace is absent from it, so it has no pods.
 - **When it is not,** it gives the counts it has, names what is missing, and does not use a
   leader word ("most", "fewest"): "Of the 7 namespaces the cluster lists, 3 read: kube-system
   16 pods (16 Running), openebs 9 (9 Running), sregym 1 (1 Running). Not read: default,
@@ -170,6 +173,18 @@ namespace derives nothing, so a comparison built from the recorded facts could n
 namespace from one never read (§3.5, example 1, where three of seven were empty). The derivation
 gains a `pods_ready` fact for that case: "default has no pods".
 
+A call with no namespace needs the same care. It lists only the pods that exist, so an empty
+namespace is absent from its result rather than stated, and the result alone cannot name the
+empty namespaces: it holds no namespace list. So the facts derived from such a call record that
+it covered every namespace (their `source` gains the call's arguments; today it holds only the
+tool and the result number), and the comparison, which reads the whole record, counts a
+namespace that is on the list but absent from that result as having no pods. Without this, the
+one call that §3.6 asks for would read as partial: in `sesn_01YWhiXjQjiikfA5kMdRFwat`, the
+one-call session of example 1, the record holds `pods_ready` facts for four of the seven listed
+namespaces, and the other three are empty. When the namespace list and the all-namespaces result
+were read in different results, the scope names both, and a namespace in the result but not on
+the list is still counted.
+
 A new `pods_ready` fact changes the comparison, so a new comparison fact is appended with a new
 id. The earlier one stays citable and stays true, because it names what it covered and what it
 did not. Further comparisons (restart counts across workloads, memory against limit across
@@ -184,18 +199,27 @@ recorded results, never the cluster (constitution
 
 > **Not built.**
 
-Before the checks run, the host normalises the answer, and the checks and rendering both read
-the normalised text, so what is checked is what is posted:
+Before the checks run, the host normalises the lists and ranges in the answer, and the checks
+and rendering both read the normalised text, so what is checked is what is posted:
 - **Lists** (`[F17/F23]`, `[F1,F7-F9]` after expanding its range, `[F14, F15]`) become the
   marker form `MARKER` reads today, `[F17, F23]`.
 - **Short ranges** (`[F5-F14]`, with an en dash too) expand to each id they name, up to a limit
   set from the offline count over saved answers (§6 step 1). A range past the limit stays
   off-form and is flagged as today: a range such as `[F23-F74]` names 52 facts, most of which
   the agent did not mean, and would print a note for each.
-- **A claim inside the brackets** (`[F21 shows its last restart was 12 days ago]`) becomes the
-  claim as prose followed by the marker: "shows its last restart was 12 days ago [F21]". The
-  words then face the figure check like any other prose. A bracket whose words cannot be split
-  this way stays as written and flagged, as today.
+- **A claim inside the brackets** (`[F21 shows its last restart was 12 days ago]`) is not
+  rewritten before the checks. It stays flagged as off-form, as today, so the revision turn asks
+  the agent to name every fact and move its words into the sentence (#69's instruction).
+  Rewritten by the host before the checks, most such claims would pass unread:
+  `[F13: Service/payment 0 ready endpoints]` would become prose with a single-digit figure,
+  which the figure check skips, and none of §3.3's words, so it would be posted cited to F13
+  where today it is sent back.
+- **A claim inside the brackets that survives the revision** is rendered as the claim in prose
+  followed by a real note: "shows its last restart was 12 days ago [1]", with F21 printed under
+  the answer. The revised reply is not checked again
+  ([010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks)), so this is no
+  less checked than today's bracket posted as written, and the reader can now see the fact the
+  claim names. A bracket whose words cannot be split this way is posted as written, as today.
 
 #69 first dropped off-form markers when rendering, and that deleted both the citations and the
 agent's claims, so nothing here deletes text.
@@ -373,6 +397,9 @@ it still ends at case 1.
 
 **What would change.** On k8stools 4.8.0, with §3.1 built:
 - results 2 to 4 each state a fact: "default has no pods", and likewise for the other two;
+- in the one-call session, `sesn_01YWhiXjQjiikfA5kMdRFwat`, the comparison would be complete
+  too: its result listed every namespace's pods, so the three namespaces absent from it count as
+  having none;
 - each non-empty namespace also gets a `pods_phase` fact ("kube-system has 16 pods: 16
   Running");
 - after each append, the worker states the comparison. After result 8 it would read: "Of the 7
@@ -399,8 +426,8 @@ would show the agent which five namespaces to read. With §3.6's prompt lines, t
 would more likely have read all seven in one call and never been in that position.
 
 The small live run of [§6](#6-how-we-will-know-it-worked) (step 3: five end-to-end runs of this
-question, read by hand) checks whether the agent cites the comparison fact in the first draft, so
-that the revision turn is not needed at all.
+question, read by hand) checks whether the posted answer cites the comparison fact, and records the
+revision turns it took.
 
 #### Example 2: a claim written inside a marker (case 4: markers the checks cannot read)
 
@@ -430,15 +457,16 @@ the first answer of a scenario, not its follow-up (010 §5.2). In production tod
 orchestrator checks every turn, and #69's check would flag the bracket and ask for a rewrite;
 if the revision kept it, it would still be posted as written.
 
-**What would change.** With §3.2 built, the host would rewrite the bracket before the checks:
+**What would change.** With §3.2 built, the bracket would still be flagged before posting, as
+#69's check does today, and the revision turn would ask for the words moved into the sentence
+and for the fact the claim rests on. Had the revision kept the bracket, rendering would post:
 
 > Checkout's own pod stays "ready" and isn't crash-looping itself, shows its last restart was
-> 12 days ago [F21] — …
+> 12 days ago [1] — …
 
-The words are now prose, so the figure check reads them: 12 is in no cited fact, and the
-revision turn asks for the fact that states it or for the figure to go. The rewritten sentence
-reads awkwardly ("itself, shows its …"). The revision turn is expected to repair it, and a
-bracket that does not split cleanly stays flagged as today.
+with F21 printed as note [1], so a reader could see that F21 says nothing about 12 days. The
+sentence reads awkwardly ("itself, shows its …"); that is the cost of never deleting the agent's
+words. A bracket that does not split cleanly is posted as written, as today.
 
 The same answer shows what the word check would do with an ordinary citation. "Every life since
 then ends the same way: the container's log shows an uncaught Node.js RangeError … [F11]" cites
@@ -527,6 +555,11 @@ So this design adds two prompt lines:
 - **The investigator's prompt:** pods across several namespaces are listed with one
   `get_pod_summaries` call with no namespace, not one call per namespace.
 
+These lines are not a rule written from one run
+([process.md §2](../docs/process.md#2-tripwires), item 3). The per-namespace pattern recurs
+across the end-to-end runs of several issues, #50's and #69's (3 of the 8 sessions above), and
+the problem it feeds came up in #49, #57 and #69 (owner, 2026-12-18).
+
 And one upstream request
 ([constitution A4](../docs/constitution.md#a4-a-missing-capability-goes-upstream)): that
 k8stools' description of `get_pod_summaries` say that omitting `namespace` lists every
@@ -566,9 +599,10 @@ a k8stools request once a cluster we run on is large enough to need it.
   anything. Rejected for #57.
 - **Lighter checks for inventory answers and follow-ups,** to save their revision turns. The
   revisions on #69's runs include at least one real catch (§1), and an inventory answer is as
-  checkable as a diagnosis once the comparison facts exist. With §3.1 and §3.2, the revisions
-  should fall without relaxing anything; §6's small live run (step 3) measures whether they do,
-  against the 8 revision turns in #69's five runs.
+  checkable as a diagnosis once the comparison facts exist. The revisions on thread 3.3 came
+  from first drafts that cited nothing (#69), which lighter checks would hide rather than fix.
+  §6's small live run (step 3) records the revision turns on each thread against its count in
+  #69's runs, as a cost to watch.
 - **Expand every range.** A range names every id between its ends, and the agent's ranges span
   up to 52 facts it did not all mean (§3.2).
 - **Drop off-form markers when rendering.** Tried in #69; it deleted claims and intended
@@ -634,7 +668,8 @@ In outline; the plan states each step's five fields
      of [§1](#1-problem), claims no recorded fact covers.
 2. **Unit tests** for the comparison fact on the recorded results of the scenarios that call
    `k8s_get_pod_summaries`, one per namespace and all namespaces at once, with and without a
-   namespace list, and with a recording that has no phase.
+   namespace list, with empty namespaces absent from an all-namespaces result, and with a
+   recording that has no phase.
 3. **Live, small.** Two threads of the end-to-end test
    ([tests/test_e2e_slack.py](../tests/test_e2e_slack.py)), run on this design's branch (§3.4),
    five runs each, read by hand:
@@ -643,11 +678,18 @@ In outline; the plan states each step's five fields
      question about the nodes, so the session's record already holds facts about something else
      (the case of [#57](https://github.com/BenedatLLC/k8srca/issues/57)).
 
-   Success: the most-pods answer cites the comparison fact in at least four of five, the pods
-   across namespaces are listed in one call in at least four of five, and the revision turns on
-   these threads fall below the 8 that thread 3.3 needed in #69's five runs ([§1](#1-problem)).
+   Success: the posted most-pods answer cites the comparison fact in at least four of five, and
+   the pods across namespaces are listed in one call in at least four of five.
+
+   Revision turns are recorded per thread as a cost to watch, not a success criterion. In #69's
+   five runs, thread 3.3 needed 8 (2, 1, 2, 2 and 1) and thread 1.1's follow-up none. All 8 came
+   from a first draft that cited nothing, which nothing here targets beyond SKILL.md's line
+   (§5), and the word check adds a reason to revise, so this design predicts no fall; five runs
+   could not show a small change either way. The plan sets a ceiling per thread past which the
+   step stops for a checkpoint.
+
    Stop: an answer the checks pass that cites a comparison fact for a claim the fact does not
-   make.
+   make; or revision turns past the plan's ceiling.
 4. **A regression guard on the scenario suite,** one run of the suite against the baseline, since
    the word check and the normalising change what diagnosis answers are asked to revise. A drop
    beyond the known noise ([process.md §6](../docs/process.md#6-two-loops)) stops the step for a checkpoint.
