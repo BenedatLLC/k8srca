@@ -161,9 +161,11 @@ that defines the term in full.
   pods. [Design 016 §3.1](../designs/016-citation-coverage.md#31-comparison-facts-derived-across-results).
 
 **Aggregate fact, phase fact** (planned, not built, as kinds the host checks)
-: An aggregate fact is one code states over a whole set, such as a namespace's pods or every
-  life a container's record keeps; only one backs "all", "every", "none" or "only" in an answer.
-  A phase fact names a pod phase; only one backs "running", "failed" and the like.
+: An aggregate fact is one code states by counting a property over a whole set, such as a
+  namespace's pods or every life a container's record keeps; only one backs "all", "every",
+  "none" or "only" in the sentence that cites it. A phase fact names a pod phase, and a
+  comparison fact counted from phase facts names the phases it counts; only these back
+  "running", "failed" and the like.
   [Design 016 §3.3](../designs/016-citation-coverage.md#33-a-check-for-comparison-and-status-words).
 
 **Scope (of a fact)**
