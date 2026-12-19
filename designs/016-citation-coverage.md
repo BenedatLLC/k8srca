@@ -11,7 +11,7 @@ built: []
 not_built:
   - comparison facts derived across results
   - read times on facts, newest read used
-  - marker lists and claims in brackets normalised
+  - marker lists and ranges normalised; a surviving claim in brackets marked unchecked
   - check for comparison and status words
   - prompt lines for one pod listing over every namespace
   - offline count over saved answers
@@ -96,8 +96,8 @@ When this is done:
 - a listing of pods across namespaces is made in one call over every namespace, not one per
   namespace;
 - a list or range of markers is read as the citations it names; a claim written inside a
-  marker's brackets is sent back for a rewrite, and one that survives the revision is posted as
-  prose beside a real note, never as an unread bracket;
+  marker's brackets is sent back for a rewrite, and one that survives the revision is posted
+  visibly unresolved, with no note for the facts it names;
 - the offline count over the saved scenario answers says how often each of these happens before
   and after, and how often the word check flags a sentence that a reader finds correct.
 
@@ -132,7 +132,7 @@ flowchart LR
     N -.-> C["host checks (010 §5.2)<br/>+ comparison and status<br/>words (planned)"]
     L --> C
     C -->|"any finding"| V["one revision turn"]
-    V --> C2["render: notes + Evidence;<br/>a surviving claim in brackets<br/>as prose (planned)"]
+    V --> C2["render: notes + Evidence;<br/>a surviving claim in brackets<br/>marked unchecked (planned)"]
     C -->|"none"| C2
     C2 --> S["Slack"]
 ```
@@ -250,12 +250,14 @@ and rendering both read the normalised text, so what is checked is what is poste
   `[F13: Service/payment 0 ready endpoints]` would become prose with a single-digit figure,
   which the figure check skips, and none of §3.3's words, so it would be posted cited to F13
   where today it is sent back.
-- **A claim inside the brackets that survives the revision** is rendered as the claim in prose
-  followed by a real note: "shows its last restart was 12 days ago [1]", with F21 printed under
-  the answer. The revised reply is not checked again
-  ([010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks)), so this is no
-  less checked than today's bracket posted as written, and the reader can now see the fact the
-  claim names. A bracket whose words cannot be split this way is posted as written, as today.
+- **A claim inside the brackets that survives the revision is posted visibly unresolved**
+  (owner, 2026-12-18, [#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 4). The bracket stays as the agent wrote it, no note is
+  printed for the facts it names, and a line under the notes says so: "*Not checked:* a claim
+  above is written inside brackets, and no check has compared it with the facts it names." The
+  revised reply is not checked again
+  ([010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks)), so a real note
+  beside the claim would present it as cited when nothing has checked that the fact states it.
+  In example 2, F21 says nothing about 12 days.
 
 #69 first dropped off-form markers when rendering, and that deleted both the citations and the
 agent's claims, so nothing here deletes text.
@@ -525,14 +527,15 @@ if the revision kept it, it would still be posted as written.
 
 **What would change.** With §3.2 built, the bracket would still be flagged before posting, as
 #69's check does today, and the revision turn would ask for the words moved into the sentence
-and for the fact the claim rests on. Had the revision kept the bracket, rendering would post:
+and for the fact the claim rests on. Had the revision kept the bracket, it would be posted as
+written, with no note for F21, and under the notes:
 
-> Checkout's own pod stays "ready" and isn't crash-looping itself, shows its last restart was
-> 12 days ago [1] — …
+> *Not checked:* a claim above is written inside brackets, and no check has compared it with the
+> facts it names.
 
-with F21 printed as note [1], so a reader could see that F21 says nothing about 12 days. The
-sentence reads awkwardly ("itself, shows its …"); that is the cost of never deleting the agent's
-words. A bracket that does not split cleanly is posted as written, as today.
+A reader is told the claim is unchecked rather than shown a note that looks like support for it.
+Rendering it as prose beside a note for F21, the earlier draft of §3.2, would have shown "12 days
+ago [1]" with a note that says 3d21m.
 
 The same answer shows what the word check would do with an ordinary citation. "Every life since
 then ends the same way: the container's log shows an uncaught Node.js RangeError … [F11]" cites
@@ -712,7 +715,7 @@ a k8stools request once a cluster we run on is large enough to need it.
   comparison facts exist, but on its own it is an instruction with nothing that shows whether it
   is followed.
 
-**The adversarial review, [#77](https://github.com/BenedatLLC/k8srca/issues/77), point by point** (owner, 2026-12-18; finding 4 is still open, §7):
+**The adversarial review, [#77](https://github.com/BenedatLLC/k8srca/issues/77), point by point** (owner, 2026-12-18):
 1. *The status-word rule rejects the design's own example answer.* Taken: a comparison fact
    backs a status word when it counts that phase (§3.3), so example 1's posted answer passes
    with its one note. Step 3's criterion now asks that the posted answer pass the checks when
@@ -729,7 +732,9 @@ a k8stools request once a cluster we run on is large enough to need it.
    the same counts, but the record spans a thread's turns, a re-read with the same value kept
    no trace of its time, and two values for one subject sat side by side with nothing to choose
    between them.
-4. *Claims in brackets rendered as cited prose.* Open.
+4. *Claims in brackets rendered as cited prose.* Taken. A claim in brackets that survives the
+   revision is posted as written, with no note for the facts it names and a line under the notes
+   saying it was not checked (§3.2).
 5. *The case-3 count does not measure unsupported claims.* Taken. The count of sentences with
    no marker is reported as that symptom alone, and case 3 is sized by a hand-labelled sample
    of finding sentences, with and without markers, read against their cited facts (§6 step 1).
@@ -829,9 +834,6 @@ now.
 
 ## 7. Open questions
 
-- [ ] Answer finding 4 of the adversarial review, [#77](https://github.com/BenedatLLC/k8srca/issues/77), in this design: taken, or rejected
-      with the reason (the others are answered at the end of §4). Needed before the
-      design moves to approved. Owner.
 - [ ] Whether 016 becomes the measured design, the one design allowed to spend the
       live-evaluation budget
       ([constitution P5](../docs/constitution.md#p5-one-measured-design-at-a-time)), for §6's two
