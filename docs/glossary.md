@@ -158,7 +158,7 @@ that defines the term in full.
 **Comparison fact** (planned, not built)
 : A fact the worker derives from the facts already recorded rather than from one tool result, so
   that it can compare subjects read in several results, such as which namespace has the most
-  pods. [Design 016 §3.1](../designs/016-citation-coverage.md#31-comparison-facts-derived-across-results).
+  pods. It names a leader only when one result covered every subject. [Design 016 §3.1](../designs/016-citation-coverage.md#31-comparison-facts-derived-across-results).
 
 **Aggregate fact, phase fact** (planned, not built, as kinds the host checks)
 : An aggregate fact is one code states by counting a property over a whole set, such as a
