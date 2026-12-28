@@ -1,4 +1,8 @@
-"""A check for comparison and status words (design 016 §3.3).
+"""The check for comparison and status words design 016 §3.3 proposed, kept as
+the instrument of plan 016 step 1's count: the count dropped it (#79), so it is
+not host code. A leader-word check is #85.
+
+As proposed:
 
 The figure check asks that every number in an answer's claims is in a fact the
 answer cites. It cannot see words: "kube-system has the most running pods, with
@@ -32,8 +36,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .model import Fact
-from .render import MARKER, _claims, normalise
+from k8srca.facts.model import Fact
+from k8srca.facts.render import MARKER, _claims, normalise
 
 COMPARISON, AGGREGATE, PHASE = "comparison", "aggregate", "phase"
 

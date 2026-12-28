@@ -4,7 +4,7 @@ title: How much of an answer its citations must cover
 design: designs/016-citation-coverage.md
 owner: Jeff Fischer
 issue: 70             # the design's parent issue; each step is a sub-issue
-status: not started
+status: in progress
 last_updated: 2026-12-27
 ---
 
@@ -129,11 +129,13 @@ Builds the marker normalising and the word check as host code with unit tests, n
 into the orchestrator, and a script that runs them over the 457 saved scenario answers and
 #69's end-to-end answers.
 
-- [ ] Marker normalising: lists, ranges up to the limit, a claim in brackets left flagged
-- [ ] Word check, with the word lists and the key classification above
-- [ ] The count script, its output saved to `docs/journal/`
-- [ ] Hand labels for the three samples, in the journal entry
-- [ ] Tests
+- [x] Marker normalising: lists, ranges up to the limit, a claim in brackets left flagged
+- [x] Word check, with the word lists and the key classification above (dropped by the count;
+  kept as the count's instrument in `tests/citation_eval/words_016.py`)
+- [x] The count script, its output saved to `docs/journal/`
+- [ ] Hand labels for the three samples, in the journal entry: the flags done; the passes not
+  needed once the check was dropped; the 80 case-3 sentences still to label
+- [x] Tests
 
 ## Step 2 — Build the comparison facts and wire everything in
 
@@ -156,12 +158,14 @@ into the orchestrator, and a script that runs them over the 457 saved scenario a
   leader only from one complete result, complete relative to a namespace list whose read time it
   names, ties named as ties with whether the leader is unique recorded, what it does not cover
   named, the newest read used
-- [ ] Every fact key classified, and the unit test that fails on an unclassified or stale key
-  ([design §3.3](../designs/016-citation-coverage.md#33-a-check-for-comparison-and-status-words))
-- [ ] The host runs the normalising and, if step 1 kept it, the word check; a claim in brackets
-  that survives the revision posted with no note and the "Not checked" line
-  ([design §3.2](../designs/016-citation-coverage.md#32-reading-the-marker-forms-the-agent-writes))
-- [ ] The two prompt lines and SKILL.md's line ([design §5](../designs/016-citation-coverage.md#5-what-it-changes))
+- [x] ~~Every fact key classified, and the unit test that fails on an unclassified or stale key~~:
+  dropped with the word check, which was its only reader (step 1)
+- [x] The host runs the normalising; a claim in brackets that survives the revision posted with
+  no note and the "Not checked" line
+  ([design §3.2](../designs/016-citation-coverage.md#32-reading-the-marker-forms-the-agent-writes)).
+  Step 1 dropped the word check
+- [x] The two prompt lines and SKILL.md's line ([design §5](../designs/016-citation-coverage.md#5-what-it-changes)), the
+  SKILL.md line narrowed to leader words after step 1 (owner, 2026-12-27)
 - [ ] The k8stools request on `get_pod_summaries`' description, filed upstream and linked here
 - [ ] Tests: the unit tests of [design §6](../designs/016-citation-coverage.md#6-how-we-will-know-it-worked) step 2
 
@@ -215,7 +219,7 @@ Runs every scenario, since every diagnosis answer is reached:
 
 | Step | Plan | Outcome | Decision |
 | --- | --- | --- | --- |
-| 1 | Offline count; word check kept or not | | |
+| 1 | Offline count; word check kept or not | 498 scenario answers (not 457: runs added since) and 63 end-to-end. Off-form answers 36 → 25, markers 58 → 36; of those left, most are claims in brackets, and 8 are ranges past 10. The word check flagged 2040 words in 412 of the 417 scenario answers that cite facts; of 60 sampled flags, at least 33 (55%) are correct sentences, against a 25% threshold. [the journal](../docs/journal/2026-12-27-016-step1.md) | Word check not merged; SKILL.md's line narrowed to leader words; a leader-word check is [#85](https://github.com/BenedatLLC/k8srca/issues/85); range limit stays 10 by the plan's rule |
 | 2 | Build and unit tests | | |
 | 3 | Ten end-to-end runs | | |
 | 4 | Scenario suite at n=3 | | |

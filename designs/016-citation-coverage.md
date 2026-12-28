@@ -2,21 +2,21 @@
 id: "016"
 title: How much of an answer its citations must cover
 type: change
-status: approved
+status: in progress
 measured: true
 owner: Jeff Fischer
 issue: 70
 plan: plans/016-citation-coverage.md
-built: []
+built:
+  - offline count over saved answers (step 1, 2026-12-27)
 not_built:
   - comparison facts derived across results
   - read times on facts, newest read used
   - marker lists and ranges normalised; a surviving claim in brackets marked unchecked
-  - check for comparison and status words
   - prompt lines for one pod listing over every namespace
-  - offline count over saved answers
-  - every fact key classified for the word check, enforced by a test
   - development.md's rules for a new fact, tool, knowledge-base entry or skill
+  - "dropped: check for comparison and status words (step 1's count; a leader-word check is #85)"
+  - "dropped: every fact key classified for the word check, enforced by a test"
 waits_on: []
 replaces: []
 related: ["010", "011", "014"]
@@ -109,9 +109,11 @@ cited the namespace list for "16 pods", and the revision cited kube-system's pod
 When this is done:
 - a comparison or aggregate over several subjects ("the most", "the only", "all", "none") is
   stated by a fact that covers every subject compared, and the answer cites that fact;
-- a comparison or status word from a short list ("most", "all", "running", "failed" and the
+- ~~a comparison or status word from a short list ("most", "all", "running", "failed" and the
   like) in the claim part of an answer is backed by a fact of the kind that states it, cited
-  in the same sentence ([§3.3](#33-a-check-for-comparison-and-status-words)), or the host flags it;
+  in the same sentence ([§3.3](#33-a-check-for-comparison-and-status-words)), or the host flags it~~;
+  dropped by the offline count ([§3.3](#33-a-check-for-comparison-and-status-words)): the agent is asked to name a leader only
+  from a fact that states it, and no host check enforces it;
 - a comparison that covers only some of its subjects says which it does not cover, and names no
   leader; so does one whose counts come from separate calls ([§3.1](#31-comparison-facts-derived-across-results));
 - a listing of pods across namespaces is made in one call over every namespace, not one per
@@ -120,7 +122,8 @@ When this is done:
   marker's brackets is sent back for a rewrite, and one that survives the revision is posted
   visibly unresolved, with no note for the facts it names;
 - the offline count over the saved scenario answers says how often each of these happens before
-  and after, and how often the word check flags a sentence that a reader finds correct.
+  and after, and how often the word check flags a sentence that a reader finds correct (it
+  flagged too many, and was dropped).
 
 Out of scope:
 - **Claims no fact covers (case 3 of [§1](#1-problem)), beyond counting them.** No check can tell what a sentence
@@ -188,21 +191,21 @@ the question needs it. So:
   2026-12-27, [the review of #76](https://github.com/BenedatLLC/k8srca/pull/76#pullrequestreview-6524880193), finding 3).
 - **When several share the highest count,** a complete comparison names them all as tied and
   no single leader: "kube-system and openebs have the most pods (9 each)". The fact records
-  whether its leader is unique, so the word check can tell a tie from a lead ([§3.3](#33-a-check-for-comparison-and-status-words); owner,
+  whether its leader is unique, so a tie is never stated as "the only" (owner,
   2026-12-27, [the review of #76](https://github.com/BenedatLLC/k8srca/pull/76#pullrequestreview-6524880193), finding 4).
 - **When the counts come from separate calls,** it gives every count and names no leader, even
   when every namespace was read: "Of the 7 namespaces the cluster lists, all 7 read, in 7
   separate calls between 23:59:46 and 23:59:47: kube-system 16 pods (16 Running), openebs 9
   (9 Running), …". Separate calls read the cluster at separate moments, so a leader worked out
   across them may have led at none of them. One call over every namespace is what [§3.6](#36-which-tool-calls-the-agent-makes) asks
-  for, and the word check's revision turn asks for it again (below).
+  for.
 - **When it is not,** it gives the counts it has, names what is missing, and does not use a
   leader word ("most", "fewest"): "Of the 7 namespaces the cluster lists, 3 read: kube-system
   16 pods (16 Running), openebs 9 (9 Running), sregym 1 (1 Running). Not read: default,
   kube-node-lease, kube-public, local-path-storage." With no namespace list read, it says so:
   "No namespace list was read, so other namespaces may exist."
 
-Leaving the leader word out of a partial comparison is what lets the word check of [§3.3](#33-a-check-for-comparison-and-status-words) catch an
+(As designed; the check was dropped ([§3.3](#33-a-check-for-comparison-and-status-words), dropped), and SKILL.md's leader-word line ([§5](#5-what-it-changes)) asks the agent for the same.) Leaving the leader word out of a partial comparison is what lets the word check of [§3.3](#33-a-check-for-comparison-and-status-words) catch an
 answer that claims "the most" from it: a leader word passes only from a comparison fact that
 states it, so the revision
 turn asks the agent either to read what is missing or to say the comparison covers only what
@@ -294,7 +297,14 @@ agent's claims, so nothing here deletes text.
 
 ### 3.3 A check for comparison and status words
 
-> **Not built.**
+> **Dropped** (owner, 2026-12-27). The offline count of [§6](#6-how-we-will-know-it-worked) step 1 found it flagged 2040
+> words in 412 of the 417 saved scenario answers that cite facts, and at least 33 of 60 sampled
+> flags (55%) were sentences a reader finds correct, against the plan's threshold of 25%
+> ([the journal](../docs/journal/2026-12-27-016-step1.md)). The noise is ordinary words: "only port 8080",
+> "every ~2m", "Failed liveness probe — none configured", "most recent". Nothing below is built;
+> the section is kept as what was proposed and measured. In its place, SKILL.md asks the agent to
+> name a leader only when a fact states it ([§5](#5-what-it-changes)), and the comparison fact of [§3.1](#31-comparison-facts-derived-across-results) gives
+> it one to cite. A host check for the leader words alone is [#85](https://github.com/BenedatLLC/k8srca/issues/85), measured on its own.
 
 The figure check (`uncited_numbers` in
 [src/k8srca/facts/render.py](../src/k8srca/facts/render.py)) asks that every number in the claim
@@ -376,8 +386,8 @@ correct sentences, it is not merged, and [§3.1](#31-comparison-facts-derived-ac
 after the steps of [§6](#6-how-we-will-know-it-worked) that measure it meet their success
 criteria. Once merged, it is always on; `k8srca.yaml` gains no setting for it. A part that a
 step of [§6](#6-how-we-will-know-it-worked) stops is not merged, and the stop goes to a checkpoint
-([process.md §3](../docs/process.md#3-the-checkpoint)). The word check of [§3.3](#33-a-check-for-comparison-and-status-words) is merged only if
-[§6](#6-how-we-will-know-it-worked)'s step 1, the offline count over saved answers, keeps it. The reason: `main` then holds only
+([process.md §3](../docs/process.md#3-the-checkpoint)). The word check of [§3.3](#33-a-check-for-comparison-and-status-words) was to be merged only if
+[§6](#6-how-we-will-know-it-worked)'s step 1, the offline count over saved answers, kept it; it did not. The reason: `main` then holds only
 what the measurements have passed, as [development.md](../docs/development.md#making-a-change-step-by-step)
 already requires of a change to the agent, which is evaluated before its pull request is merged.
 
@@ -788,13 +798,17 @@ a k8stools request once a cluster we run on is large enough to need it.
 
 ## 5. What it changes
 
-- **[Design 010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks)** (the host checks): gains the marker normalisation and, if it ships, the
-  word check. [§3.3](#33-a-check-for-comparison-and-status-words)'s table gains the comparison fact. [010](010-facts-and-short-answers.md) stays done; these sections are edited
+- **[Design 010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks)** (the host checks): gains the marker normalisation. The word check of
+  [§3.3](#33-a-check-for-comparison-and-status-words) was dropped by the offline count. [010](010-facts-and-short-answers.md) stays done; these sections are edited
   in place to describe the system once each part ships, with a link here.
 - **[001 §7.2](001-architecture.md#72-a-turn)** (a turn), which lists the host checks, and the
   [glossary](../docs/glossary.md)'s "Host checks" and "Fact marker" entries, once built.
-- **SKILL.md and the prompts:** one line on comparison facts and the marker forms, so the agent
-  writes what the host reads; and [§3.6](#36-which-tool-calls-the-agent-makes)'s lines on listing pods across namespaces in one call, in
+- **SKILL.md and the prompts:** one line on the marker forms, so the agent writes what the host
+  reads, and one on leader words: "Name a leader ("the most", "the fewest", "the only", "no
+  other") only when a fact states it, and cite that fact in the sentence. When none does, give
+  the counts the facts state, or say what was not read." It was first written for every word of
+  [§3.3](#33-a-check-for-comparison-and-status-words)'s lists, and narrowed to leader words when the offline count dropped the check
+  (owner, 2026-12-27); and [§3.6](#36-which-tool-calls-the-agent-makes)'s lines on listing pods across namespaces in one call, in
   [the coordinator's prompt](../agents/rca-coordinator.system.md) and
   [the investigator's](../agents/k8s-investigator.system.md). They change the measured agent, so
   they go in with this design's measured steps and need `k8srca sync`.
@@ -803,7 +817,6 @@ a k8stools request once a cluster we run on is large enough to need it.
   New knowledge-base entries, k8stools tools and fields, and skills will keep arriving, and each
   can undo part of this design without touching its code. development.md gains a short section
   on what such a change keeps (owner, 2026-12-27):
-  - a new fact's key is classified for the word check ([§3.3](#33-a-check-for-comparison-and-status-words)), which the unit test enforces;
   - a fact about several subjects is a comparison fact, derived as [§3.1](#31-comparison-facts-derived-across-results) says: a leader only from
     one complete result, what it does not cover named, and the time of each read;
   - a knowledge-base entry is not itself cited; when a cause it adds turns on a fact no deriver
@@ -876,8 +889,8 @@ In outline; the plan states each step's five fields
    Revision turns are recorded per thread as a cost to watch, not a success criterion. In [#69](https://github.com/BenedatLLC/k8srca/pull/69)'s
    five runs, thread 3.3 needed 8 (2, 1, 2, 2 and 1) and thread 1.1's follow-up none. All 8 came
    from a first draft that cited nothing, which nothing here targets beyond SKILL.md's line
-   ([§5](#5-what-it-changes)), and the word check adds a reason to revise, including in a session that reads the namespaces
-   in separate calls, whose comparison names no leader ([§3.1](#31-comparison-facts-derived-across-results)), so this design predicts no fall; these runs
+   ([§5](#5-what-it-changes)); with the word check dropped, none of this design's checks adds one, so it predicts no
+   change; these runs
    could not show a small change either way. The plan sets a ceiling per thread past which the
    step stops for a checkpoint.
 
@@ -885,8 +898,8 @@ In outline; the plan states each step's five fields
    make; or revision turns past the plan's ceiling.
 4. **A regression guard on the scenario suite,** at n=3 per scenario against the baseline, by
    [004 §6.4](004-scenario-testing.md#64-sampling-and-the-regression-rule)'s regression rule and
-   [process.md §6](../docs/process.md#6-two-loops)'s protocol ([#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 6). The word check
-   and the normalising change what any diagnosis answer is asked to revise, so every scenario is
+   [process.md §6](../docs/process.md#6-two-loops)'s protocol ([#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 6). The normalising
+   and the SKILL.md lines change what any diagnosis answer is asked to revise or write, so every scenario is
    reached and the whole suite runs; the plan writes that list down before the run. A scenario
    that regresses under the rule stops the step for a checkpoint.
 
@@ -909,9 +922,10 @@ It is the measured design in the [index](README.md#index), and its [plan](../pla
       $0.20–0.70 each plus about $0.07 to grade each answer
       ([development.md](../docs/development.md#evaluations-cheapest-first)), so roughly $12–35.
       Set in the [plan](../plans/016-citation-coverage.md#budget-and-calendar): at most $70 in all. Owner.
-- [ ] The word lists and fact-key sets of [§3.3](#33-a-check-for-comparison-and-status-words), and the flag rate past which the word check is not merged. Set in
-      the plan, before the offline count over saved answers ([§6 step 1](#6-how-we-will-know-it-worked)). Owner.
-- [ ] The range limit of [§3.2](#32-reading-the-marker-forms-the-agent-writes). Set from the offline count ([§6 step 1](#6-how-we-will-know-it-worked)).
+- [x] The word lists and fact-key sets of [§3.3](#33-a-check-for-comparison-and-status-words), and the flag rate past which the word check is not merged. Set in
+      the plan, before the offline count over saved answers ([§6 step 1](#6-how-we-will-know-it-worked)); the count dropped the check. Owner.
+- [x] The range limit of [§3.2](#32-reading-the-marker-forms-the-agent-writes). Stays 10, by the plan's rule: the count found eight ranges past it that
+      read as citations, which are flagged and sent back for a rewrite.
 - [x] An issue for the end-to-end test to build its agents and skill from the working tree, as
       the scenario runner does: [#81](https://github.com/BenedatLLC/k8srca/issues/81), so that step 3 measures this design's prompt lines before they
       are merged ([§3.4](#34-when-it-is-merged-and-the-constitution)). Needed before step 3. Owner.

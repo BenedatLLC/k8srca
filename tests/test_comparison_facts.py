@@ -8,7 +8,6 @@ from types import SimpleNamespace
 
 from k8srca.facts import FactLog
 from k8srca.facts.log import READS
-from k8srca.facts.words import unbacked
 
 SCENARIOS = Path(__file__).parent / "scenarios"
 LISTED = ["default", "kube-node-lease", "kube-public", "kube-system", "local-path-storage",
@@ -63,15 +62,6 @@ def test_one_call_over_every_namespace_names_the_leader(tmp_path):
     # The three empty namespaces are absent from the result, and count as none.
     assert c.value["namespaces"]["default"]["pods"] == 0
     assert "default no pods" in c.statement
-
-
-def test_the_comparison_backs_example_1s_answer(tmp_path):
-    s = Session(tmp_path)
-    s.call("get_namespaces", {}, ns_rows(*LISTED))
-    s.call("get_pod_summaries", {}, all_pods())
-    c = s.comparison()
-    answer = f"**kube-system** has the most running pods, with **16** [{c.id}]."
-    assert unbacked(answer, s.log.facts) == []
 
 
 def test_separate_calls_give_every_count_and_no_leader(tmp_path):
@@ -144,10 +134,6 @@ def test_a_tie_is_stated_as_a_tie(tmp_path):
     assert c.value["leader"] == ["kube-system", "openebs"] and not c.value["leader_unique"]
     assert "kube-system and openebs have the most pods (9 each)" in c.statement
     assert "the only" not in c.statement
-    # A tie backs "most", never "the only".
-    assert unbacked(f"kube-system has the most pods [{c.id}].", s.log.facts) == []
-    assert [f.word for f in unbacked(f"kube-system is the only namespace with 9 pods [{c.id}].",
-                                     s.log.facts)] == ["the only"]
 
 
 def test_a_recording_with_no_phase_states_no_running_count(tmp_path):
@@ -156,9 +142,7 @@ def test_a_recording_with_no_phase_states_no_running_count(tmp_path):
     s.call("get_pod_summaries", {}, pods("a", 2, phase=None) + pods("b", 1, phase=None))
     c = s.comparison()
     assert not c.value["running_counted"] and "Running" not in c.statement
-    assert c.value["leader"] == ["a"]
-    assert [f.word for f in unbacked(f"a has the most running pods [{c.id}].", s.log.facts)] == [
-        "running"]
+    assert c.value["leader"] == ["a"] and c.value["running_leader"] == []
 
 
 def test_a_re_read_keeps_its_id_and_records_its_time(tmp_path):

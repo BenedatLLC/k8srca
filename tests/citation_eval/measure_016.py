@@ -40,7 +40,7 @@ from pathlib import Path
 from k8srca.facts.log import FactLog
 from k8srca.facts.model import Fact
 from k8srca.facts.render import MARKER, bracket_claims, malformed_markers, normalise
-from k8srca.facts.words import sentences, unbacked, words_in
+from words_016 import sentences, unbacked, words_in  # beside this script
 
 SEED = 16
 FLAGS, PASSES, CASE3 = 60, 40, 40
@@ -76,6 +76,9 @@ def from_runs(files: list[Path], ws: dict[str, Path]) -> tuple[list[Answer], Cou
             try:
                 r = json.loads(line)
             except ValueError:
+                continue
+            if not isinstance(r, dict):  # a file of other records, a list of grades
+                skipped["not a run record"] += 1
                 continue
             sid = r.get("session_id")
             texts = [("first", r.get("first_answer")), ("final", r.get("raw_answer"))]

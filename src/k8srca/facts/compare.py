@@ -15,7 +15,7 @@ comparison fact says what it does not cover:
   leader, since separate calls read the cluster at separate moments;
 - otherwise it gives the counts it has and names what it has not read.
 A tie for the most is stated as a tie, and the value records whether the
-leader is unique, so the word check can tell a tie from a lead (§3.3).
+leader is unique, so "the only" is never stated of a tie.
 
 Where the record holds two reads of one namespace, the newest is used.
 """
