@@ -41,6 +41,17 @@ flowchart LR
     class S1,D1,S2,T,S3,S4,M planned
 ```
 
+## Delivery
+
+All the steps are delivered as one pull request (owner, 2026-12-27): branch `78-…` from `main`
+once this plan has merged, with `Fixes` for [#78](https://github.com/BenedatLLC/k8srca/issues/78)
+to [#83](https://github.com/BenedatLLC/k8srca/issues/83). The reason: no part merges before steps 3
+and 4 measure it ([design §3.4](../designs/016-citation-coverage.md#34-when-it-is-merged-and-the-constitution)), so the work
+reaches `main` together anyway. Each step is its own commit or commits, so the pull request can be
+reviewed step by step, and the results table is filled in on the branch as each step ends. A part
+a step drops, such as the word check if step 1 stops it, is taken out of the branch before the
+pull request merges, not merged and reverted.
+
 ## Budget and calendar
 
 | Step | Model spend | Work |
@@ -128,15 +139,23 @@ into the orchestrator, and a script that runs them over the 457 saved scenario a
 
 **Issue:** [#80](https://github.com/BenedatLLC/k8srca/issues/80).
 
-A step that changes agent behaviour only through the parts steps 3 and 4 measure, so it delivers
-code and tests ([plans/README.md](README.md#what-a-plan-holds)):
+| | |
+| --- | --- |
+| **Hypothesis** | The comparison facts, the normalising, the word check (if step 1 kept it) and the prompt lines can be built as the design describes, each unit-tested on recorded results and saved answers |
+| **Expected effect** | On the agent, none measured here: this step changes the agent's behaviour, and steps 3 and 4 measure that change. Here, every unit test of [design §6](../designs/016-citation-coverage.md#6-how-we-will-know-it-worked) step 2 passes |
+| **Can we see it?** | Not with a live run in this step; that is steps 3 and 4. The unit tests are deterministic. Nothing from this step merges to `main` before steps 3 and 4 pass ([design §3.4](../designs/016-citation-coverage.md#34-when-it-is-merged-and-the-constitution)) |
+| **Budget** | $0; about a week |
+| **Done and stop** | Done when everything below is built on the branch and the hermetic suite passes. Stop for a checkpoint if a part cannot be built as the design says without changing the design |
+
 
 - [ ] Facts carry the time they were read; a re-read records its time
   ([design §3.1](../designs/016-citation-coverage.md#31-comparison-facts-derived-across-results))
 - [ ] A fact such as "default has no pods" for an empty namespace; a call with no namespace recorded in
   `source`
 - [ ] `pods_by_namespace`, the comparison fact, derived after each append to `facts.jsonl`: a
-  leader only from one complete result, what it does not cover named, the newest read used
+  leader only from one complete result, complete relative to a namespace list whose read time it
+  names, ties named as ties with whether the leader is unique recorded, what it does not cover
+  named, the newest read used
 - [ ] Every fact key classified, and the unit test that fails on an unclassified or stale key
   ([design §3.3](../designs/016-citation-coverage.md#33-a-check-for-comparison-and-status-words))
 - [ ] The host runs the normalising and, if step 1 kept it, the word check; a claim in brackets

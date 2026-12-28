@@ -182,6 +182,14 @@ the question needs it. So:
   then openebs, 9 (9 Running); …". Complete means a namespace list was read and one result
   listed every namespace's pods: each namespace on the list is in that result, or absent from it
   and so has no pods (owner, 2026-12-18, [#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 3).
+  Complete is always relative to that list, read at a time the fact names ("Of the 7 namespaces
+  the cluster listed at 00:01:48"): a namespace created empty after the list was read is in
+  neither result, so no read could know of it, and the fact claims nothing about it (owner,
+  2026-12-27, [the review of #76](https://github.com/BenedatLLC/k8srca/pull/76#pullrequestreview-6524880193), finding 3).
+- **When several share the highest count,** a complete comparison names them all as tied and
+  no single leader: "kube-system and openebs have the most pods (9 each)". The fact records
+  whether its leader is unique, so the word check can tell a tie from a lead ([§3.3](#33-a-check-for-comparison-and-status-words); owner,
+  2026-12-27, [the review of #76](https://github.com/BenedatLLC/k8srca/pull/76#pullrequestreview-6524880193), finding 4).
 - **When the counts come from separate calls,** it gives every count and names no leader, even
   when every namespace was read: "Of the 7 namespaces the cluster lists, all 7 read, in 7
   separate calls between 23:59:46 and 23:59:47: kube-system 16 pods (16 Running), openebs 9
@@ -238,9 +246,10 @@ entry it came from records when the call was made (`at` in
   the comparison uses the newer, and its scope says when each count was read. A comparison
   that mixes an older all-namespaces result with a newer read of one namespace is therefore not
   from one result, and names no leader;
-- the namespace list's time does not matter: a namespace created after the list was read is in
-  the all-namespaces result and is counted (above), and one deleted since counts as having no
-  pods, which is true by then.
+- the namespace list's time is named in the scope, because completeness is relative to it
+  (above): a namespace created after the list was read is counted if it has pods, since it is in
+  the all-namespaces result, and is not known if it is empty; one deleted since counts as having
+  no pods, which is true by then.
 
 In the 8 sessions of [§3.6](#36-which-tool-calls-the-agent-makes) the pod reads of each session fell within about a second of each
 other and every session saw the same counts, so within one turn the risk is small; across the
@@ -302,7 +311,9 @@ check; the plan fixes the lists before the offline count ([§6 step 1](#6-how-we
 | **Status words:** "running", "pending", "failed", "succeeded", "completed" | a cited **phase fact**, or a comparison fact counted from phase facts, that names that phase ("completed" is phase Succeeded) | `pods_phase`, `pod_failed`, `pods_succeeded`; `pods_by_namespace` where it states Running counts |
 
 - **A leader word needs a comparison that names a leader,** and "most", "fewest" and "least"
-  must also appear in it. A partial comparison names no leader ([§3.1](#31-comparison-facts-derived-across-results)), so it is a comparison
+  must also appear in it. "No other" and "the only" also need that leader to be unique: a
+  comparison that states a tie ([§3.1](#31-comparison-facts-derived-across-results)) backs "the most" for each tied namespace, never "the
+  only" or "no other" (owner, 2026-12-27, [the review of #76](https://github.com/BenedatLLC/k8srca/pull/76#pullrequestreview-6524880193), finding 4). A partial comparison names no leader ([§3.1](#31-comparison-facts-derived-across-results)), so it is a comparison
   fact that still cannot back "the most" or "no other". "No other" and "the only" moved here
   from the quantifiers: they claim a comparison, and a `pods_ready` fact about one namespace
   would otherwise back "no other namespace has as many pods" ([#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 2).
@@ -605,6 +616,9 @@ claim no cited fact covers, which this design only counts ([§2](#2-goal)).
 
 ### 3.6 Which tool calls the agent makes
 
+> **Not built:** the two prompt lines and the upstream request below. What it says of today's
+> calls describes the system as it is.
+
 **The models choose every tool call; the facts layer makes none.** The worker derives facts from
 the results of the calls the agent made, and never calls a tool on its own
 ([010 §3.1](010-facts-and-short-answers.md#31-where-it-runs)). So a comparison fact covers what
@@ -834,8 +848,10 @@ In outline; the plan states each step's five fields
      not state still counts. The plan sets the sample size.
 2. **Unit tests** for the classification of every fact key ([§3.3](#33-a-check-for-comparison-and-status-words)), and for the comparison fact on the recorded results of the scenarios that call
    `k8s_get_pod_summaries`, one per namespace and all namespaces at once, with and without a
-   namespace list, with empty namespaces absent from an all-namespaces result, and with a
-   recording that has no phase; and that separate reads name no leader, that a re-read records
+   namespace list, with empty namespaces absent from an all-namespaces result, with a namespace
+   in neither the list nor the result, with a tie for the highest count, and with a
+   recording that has no phase; and that separate reads name no leader, that a tie backs "most"
+   but not "the only" or "no other", that a re-read records
    its time, and that the newest of two reads of a namespace is used.
 3. **Live, small.** Two threads of the end-to-end test
    ([tests/test_e2e_slack.py](../tests/test_e2e_slack.py)), run on this design's branch ([§3.4](#34-when-it-is-merged-and-the-constitution))
