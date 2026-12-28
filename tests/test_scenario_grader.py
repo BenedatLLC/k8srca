@@ -263,6 +263,71 @@ class TestScenarioStateIsolation:
                     "k8s-rca": SkillState("skill_prod_kb", "v1", "d2")},
         )
 
+    def test_the_branch_state_never_holds_productions_agents(self, tmp_path):
+        """#81: the end-to-end test rebuilds the coordinator and investigator from
+        the working tree; inherited, production's would be updated in place."""
+        from k8srca.scenario.runner import branch_state
+
+        scoped = branch_state(self._prod(), "env_test", tmp_path / "state.json")
+        assert "rca-coordinator" not in scoped.agents
+        assert "k8s-investigator" not in scoped.agents
+        assert scoped.environment_id == "env_test"
+
+    def test_the_branch_state_keeps_productions_skills_and_reuses_its_agents(self, tmp_path):
+        """It asks the live cluster, so production's cluster-architecture stays."""
+        from k8srca.scenario.runner import branch_state
+        from k8srca.state import AgentState, State
+
+        path = tmp_path / "state.json"
+        State(environment_id="env_test",
+              agents={"rca-coordinator": AgentState("agent_e2e_coord", 2, "m", "sonnet")},
+              ).save(path)
+        scoped = branch_state(self._prod(), "env_test", path)
+        assert scoped.skills["cluster-architecture"].skill_id == "skill_prod_arch"
+        assert scoped.agents["rca-coordinator"].id == "agent_e2e_coord"
+
+    def test_rebuilding_creates_agents_rather_than_updating_productions(self, tmp_path,
+                                                                        monkeypatch):
+        import k8srca.sync as sync
+        from k8srca.config import load
+        from k8srca.scenario import runner
+        from k8srca.state import SkillState
+
+        made, updated = [], []
+
+        class Agents:
+            def create(self, **body):
+                made.append(body["name"])
+                return type("A", (), {"id": f"agent_new_{len(made)}", "version": 1})()
+
+            def update(self, *a, **k):
+                updated.append(a)
+
+            def retrieve(self, *a, **k):
+                raise AssertionError("no agent should be looked up")
+
+        client = type("C", (), {"beta": type("B", (), {"agents": Agents()})()})()
+
+        cfg = load()
+
+        async def fake_plan(c, skills):
+            return {k: sync.PlannedAgent(key=k, cfg=c.agents[k], tools=[], manifest="m",
+                                         skills=[]) for k in c.sync_order()}
+
+        monkeypatch.setattr(sync, "plan", fake_plan)
+        monkeypatch.setattr(runner, "upload_local_skill",
+                            lambda name, source, state, **k: (
+                                state.skills.__setitem__(name, SkillState("skill_e2e_kb", "1",
+                                                                          "d3")) or "d3"))
+        path = tmp_path / "state.json"
+        scoped = runner.branch_state(self._prod(), "env_test", path)
+        used = runner.rebuild_agents(cfg, scoped, client=client, path=path, log=lambda _: None,
+                                     local_skills={"k8s-rca": tmp_path})
+        assert updated == [] and len(made) == 2
+        assert used == {"k8s-rca": "d3"} and scoped.skills["k8s-rca"].skill_id == "skill_e2e_kb"
+        assert scoped.agents["rca-coordinator"].id != "agent_prod_coord"
+        assert runner.State.load(path).agents["k8s-investigator"].id.startswith("agent_new_")
+
     def test_the_first_run_does_not_inherit_the_production_skill(self, tmp_path):
         """The bug: an empty scenario file left production's id in place, so the
         upload added a version to production's skill instead of making one."""
