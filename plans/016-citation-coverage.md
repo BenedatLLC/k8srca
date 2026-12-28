@@ -201,11 +201,12 @@ reads each run's sessions by hand.
 
 | | |
 | --- | --- |
-| **Hypothesis** | The changes do not make diagnosis answers worse: the normalising and the word check change what a diagnosis is asked to revise, and the comparison facts add notes |
+| **Hypothesis** | The changes do not make diagnosis answers worse: the normalising changes what a diagnosis is asked to revise, the comparison fact adds a note, and the prompt lines may change how pods are listed |
 | **Expected effect** | No scenario regresses under the regression rule |
 | **Can we see it?** | The regression rule of [004 §6.4](../designs/004-scenario-testing.md#64-sampling-and-the-regression-rule) at n=3 is what the suite can tell; an improvement is not expected and is not claimed |
 | **Budget** | About $12–35, at most $40; a day |
 | **Done and stop** | Done when all 15 scenarios have run 3 times and none regresses. A scenario that regresses stops the step for a checkpoint |
+| **Also counted** | For step 3's keep-or-remove decision: per scenario, the sessions with a `get_pod_summaries` call over every namespace, and the size of their tool results, against the archived sessions before 016 (`tests/citation_eval/listings_016.py`). Before: 2 of 309 sessions with saved evidence, both in itbench-33-invalid-node-selector |
 
 Runs every scenario, since every diagnosis answer is reached:
 `uv run k8srca scenario run <all 15> --n 3 --local-skill k8s-rca --save F`, then
@@ -213,7 +214,7 @@ Runs every scenario, since every diagnosis answer is reached:
 ([process.md §6](../docs/process.md#6-two-loops)).
 
 - [ ] The 15 scenarios listed in the issue before the run
-- [ ] The run, its comparison and a journal entry
+- [ ] The run, its comparison, the listing count and a journal entry
 - [ ] Documents updated once merged: [010 §5.2](../designs/010-facts-and-short-answers.md#52-footnotes-and-the-host-checks),
   [001 §7.2](../designs/001-architecture.md#72-a-turn), the glossary, and
   [development.md](../docs/development.md)'s rules for a new fact, tool, knowledge-base entry or
@@ -224,10 +225,32 @@ Runs every scenario, since every diagnosis answer is reached:
 | Step | Plan | Outcome | Decision |
 | --- | --- | --- | --- |
 | 1 | Offline count; word check kept or not | 498 scenario answers (not 457: runs added since) and 63 end-to-end. Off-form answers 36 → 25, markers 58 → 36; of those left, most are claims in brackets, and 8 are ranges past 10. The word check flagged 2040 words in 412 of the 417 scenario answers that cite facts; of 60 sampled flags, at least 33 (55%) are correct sentences, against a 25% threshold. Case 3: of 40 marked finding sentences, 28 stated by their cited facts, 12 in part, none contradicted; of 40 unmarked, 14 observations (2 stated by an uncited fact), the rest architecture, inference or knowledge. [the journal](../docs/journal/2026-12-27-016-step1.md) | Word check not merged; SKILL.md's line narrowed to leader words; a leader-word check is [#85](https://github.com/BenedatLLC/k8srca/issues/85); range limit stays 10 by the plan's rule |
-| 2 | Build and unit tests | | |
-| 3 | Ten end-to-end runs | | |
+| 2 | Build and unit tests | Built: marker normalising, read times, the comparison fact, the prompt lines; the word check moved out of host code. 1843 passed, 7 skipped | Done |
+| 3 | Ten end-to-end runs | One call over every namespace in 10 of 10 (criterion: 9). The comparison fact cited in 0 of 10 (criterion: 8): no session read the namespace list, so it named no leader, and every answer cited kube-system's own fact for "the most". Revision turns 13 of 20 (ceiling 18); thread 1.1's follow-up 0 revised. $0.86. [The journal](../docs/journal/2026-12-27-016-step3.md) | Closed provisionally (owner, 2026-12-28): the comparison fact and the one-listing lines are kept or taken out on step 4's results; checkpoint below |
 | 4 | Scenario suite at n=3 | | |
 
 ### Checkpoints
 
-None yet.
+**Step 3, 2026-12-27.** The citation criterion failed: 0 of 10 against 8. The one-call criterion
+passed, 10 of 10.
+
+- *Was the hypothesis wrong?* In part. The prompt lines changed the calls as predicted. That the
+  answer would then cite the comparison fact rested on the fact naming a leader, which design
+  §3.1 allows only with a namespace list; with the namespaces left out of the brief, as §3.6 asks,
+  the coordinator stopped reading the list. The two changes work against each other.
+- *Was the measurement unable to see the effect?* No: both criteria were read directly from the
+  ten sessions' facts and answers.
+- *Is the implementation incomplete?* No: it does what §3.1 says. The rule is stricter than it
+  needs to be, since one result over every namespace already lists every pod, and a namespace
+  absent from it has none.
+
+Also seen: SKILL.md's leader line was ignored in all ten runs; the answers named a leader from a
+per-namespace fact. No host check catches that now that the word check is dropped (#85).
+
+Decision (owner, 2026-12-28): step 3 is closed provisionally. Its two narrow parts, the
+comparison fact and the two prompt lines asking for one pod listing over every namespace, are kept
+for step 4, which also counts how often diagnoses list pods over every namespace. On step 4's
+results the owner keeps them or takes them out before the pull request merges. The reason: they
+back one kind of question, which diagnoses rarely ask (the comparison fact would have been made in
+5 of 221 archived sessions, all on the development cluster), so whether they cost diagnoses
+anything decides it, not thread 3.3.
