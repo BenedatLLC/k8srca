@@ -17,24 +17,26 @@ not_built:
   - the collect and judge configuration
   - answering without a session (later, not the first pass)
 waits_on:
-  - "#49"
-  - "#50"
+  - "#70 (design 016)"
   - the owner's answer to review 44
   - "#6 (the reviewer part only)"
 replaces: []
 related: ["001", "002", "003", "004", "007", "008", "010", "013", "014", "015"]
-last_updated: 2026-11-16
+last_updated: 2026-12-18
 ---
 
 # 011 — A collector for the first reads, with decision models for what code cannot read
 
 > **On hold, not built.** Put on hold on 2026-11-16, before the plan's first step, so two fixes to
-> the agent can go in first: the answer checks demand fact citations a reply cannot have
-> ([#49](https://github.com/BenedatLLC/k8srca/issues/49)), and the coordinator delegates single
-> inventory lookups it has no tool for ([#50](https://github.com/BenedatLLC/k8srca/issues/50)).
-> Both change the agent this design would measure, so it is not the measured design while they
-> are built. It resumes, at plan step 1, when both are closed. Everything below describes what
-> would be built, not what runs.
+> the agent could go in first: the answer checks demanded fact citations a reply cannot have
+> ([#49](https://github.com/BenedatLLC/k8srca/issues/49)), and the coordinator delegated single
+> inventory lookups it had no tool for ([#50](https://github.com/BenedatLLC/k8srca/issues/50)).
+> Both are closed. The work that followed them, how much of an answer its citations must cover
+> ([#70](https://github.com/BenedatLLC/k8srca/issues/70),
+> [design 016](016-citation-coverage.md)), takes their place: #19 is blocked by #70. All of it
+> changes the agent this design would measure, so it is not the measured design meanwhile. It
+> resumes, at plan step 1, when #70 is closed. Everything below describes what would be built,
+> not what runs.
 
 Today a language-model agent runs the whole investigation: it decides what to read from the
 cluster, reads it over many turns, and writes the answer. This design proposes three things, in
