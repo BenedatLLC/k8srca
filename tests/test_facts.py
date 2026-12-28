@@ -417,7 +417,11 @@ class TestWorkerHook:
         assert out[0]["text"].startswith(
             "result 1\nfacts (cite as [F<n>]):\n[F1] events in default go back 1h")
         assert json.loads(out[1]["text"])["result"][0]["count"] == 3
-        assert log.facts[1].source == {"tool": "k8s_get_events", "n": 1}
+        # The read time and the call's arguments too (design 016 §3.1).
+        src = log.facts[1].source
+        assert {k: src[k] for k in ("tool", "n", "args")} == {
+            "tool": "k8s_get_events", "n": 1, "args": {"namespace": "default"}}
+        assert src["at"]
 
     def test_a_result_with_no_facts_still_carries_its_number(self, tmp_path):
         """A log derives nothing, and is where the agent's own facts come from:

@@ -254,7 +254,8 @@ def wrap_mcp_tool(tool: Any, session: Any, prefix: str = "", record: Any = None,
             # reads from a log cites the result it read (010 §3.4).
             text = "\n".join(filter(None, [f"result {n}" if n is not None else "",
                                             block(facts.observe(local_name, remote_name,
-                                                                kwargs, result, n))]))
+                                                                kwargs, result, n,
+                                                                getattr(record, "last_at", None)))]))
             if text:
                 converted = (f"{text}\n\n{converted}" if isinstance(converted, str)
                              else [{"type": "text", "text": text}, *converted])

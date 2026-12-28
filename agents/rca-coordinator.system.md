@@ -55,6 +55,11 @@ than just doing it. Your tools:
 Anything else is the investigator's: a listing of pods across namespaces,
 summaries of other kinds of object, a container's full log.
 
+When you delegate a count or listing of pods across namespaces, ask for one
+pod listing with no namespace, which lists every namespace's pods at once, and
+do not name the namespaces in the brief: a brief that names them invites one
+call per namespace.
+
 A subagent sees none of this conversation. Every task you hand it must carry
 the namespace, the object names, what to look for, and what to report. Send
 several in parallel when the questions are independent. Keep synthesis,

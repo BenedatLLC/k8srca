@@ -140,12 +140,7 @@ def test_every_key_the_facts_layer_states_is_classified():
     assert prefixes - set(PREFIXES) == set(), "classify these prefixes in words.PREFIXES"
 
 
-#: Keys classified ahead of the code that states them: the comparison fact,
-#: which plan 016's step 2 builds.
-PLANNED = {"pods_by_namespace"}
-
-
 def test_every_classified_key_is_one_the_facts_layer_states():
     keys, prefixes = stated_keys()
-    assert set(KINDS) - keys - PLANNED == set(), "these keys in words.KINDS are stated nowhere"
+    assert set(KINDS) - keys == set(), "these keys in words.KINDS are stated nowhere"
     assert set(PREFIXES) - prefixes == set()

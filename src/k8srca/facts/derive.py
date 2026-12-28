@@ -561,6 +561,12 @@ def pod_summaries(args: dict, r: Any) -> list[Fact]:
     without a phase (a recording made before 4.8.0) is counted as having none
     recorded, never as running."""
     rows = r.get("result") if isinstance(r, dict) else r
+    if not rows and args.get("namespace"):
+        # A namespace read with no pods is stated too, so a comparison can tell
+        # it from one never read (design 016 §3.1).
+        ns = args["namespace"]
+        return [Fact(f"{ns}/namespace", "pods_ready", {"pods": 0, "ready": 0},
+                     f"{ns} has no pods", scope=f"the pods of {ns}, as read")]
     by_ns: dict[str, list[dict]] = {}
     for p in rows or []:
         by_ns.setdefault(p.get("namespace") or args.get("namespace") or "", []).append(p)
