@@ -166,7 +166,11 @@ into the orchestrator, and a script that runs them over the 457 saved scenario a
   Step 1 dropped the word check
 - [x] The two prompt lines and SKILL.md's line ([design §5](../designs/016-citation-coverage.md#5-what-it-changes)), the
   SKILL.md line narrowed to leader words after step 1 (owner, 2026-12-27)
-- [ ] The k8stools request on `get_pod_summaries`' description, filed upstream and linked here
+- [x] The k8stools request on `get_pod_summaries`' description, filed upstream: [k8stools#50](https://github.com/BenedatLLC/k8stools/issues/50)
+  (2026-12-27). Its release is adopted in a change of its own after this design merges, not on
+  this branch, so step 3 measures the prompt lines alone
+  ([development.md](../docs/development.md#upstream-changes-to-k8stools): a new k8stools goes in
+  between measurements, never during one)
 - [ ] Tests: the unit tests of [design §6](../designs/016-citation-coverage.md#6-how-we-will-know-it-worked) step 2
 
 ## Step 3 — Ten end-to-end runs, read by hand

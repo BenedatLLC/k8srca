@@ -685,7 +685,8 @@ And one upstream request
 ([constitution A4](../docs/constitution.md#a4-a-missing-capability-goes-upstream)): that
 k8stools' description of `get_pod_summaries` say that omitting `namespace` lists every
 namespace's pods in one call. It helps any client of the tool, and is adopted with the next
-k8stools version between measurements.
+k8stools version between measurements. Filed as [k8stools#50](https://github.com/BenedatLLC/k8stools/issues/50), 2026-12-27; adopted after this design
+merges, so step 3 measures the prompt lines alone.
 
 **The coordinator's toolset does not change.**
 [#50](https://github.com/BenedatLLC/k8srca/issues/50) kept pod listings with the investigator
