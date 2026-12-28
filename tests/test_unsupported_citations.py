@@ -13,6 +13,10 @@ earlier version dropped it, and #57's offline comparison showed that deleting
 the agent's own claims and citations it meant (`[F21 shows its last restart was
 12 days ago]`, `[F5-F14]`). Part 2 (option (a) on the issue): the inventory tools derive facts,
 so an inventory answer has something true to cite.
+
+Design 016 §3.2 then changed part 1 in two ways: lists and short ranges are
+read as the citations they name, and a claim in brackets that survives the
+revision is posted with a line saying no check compared it with its facts.
 """
 
 from __future__ import annotations
@@ -26,7 +30,7 @@ import pytest
 
 from k8srca.facts import Fact, FactLog
 from k8srca.facts.derive import derive
-from k8srca.facts.render import malformed_markers, render, render_workspace
+from k8srca.facts.render import NOT_CHECKED, malformed_markers, normalise, render, render_workspace
 from k8srca.review import answer_problems
 
 #: What the agent posted in the runs #57 cites (sessions in the issue's table).
@@ -64,18 +68,27 @@ def pod(name: str, ns: str, ready: int, total: int) -> dict:
 # -- part 1: what looks like a marker -----------------------------------------------
 
 #: Off-form brackets from saved scenario answers (#57's offline comparison):
-#: citations meant as real ones, and claims written inside the brackets.
+#: citations meant as real ones, which design 016 §3.2 reads ...
+LISTS = ["[F5-F14]", "[F28\u2013F34]", "[F7\u2011F12]", "[F17/F23]", "[F1,F7-F9]"]
+#: ... and claims written inside the brackets, which it never rewrites.
 FROM_SCENARIOS = [
-    "[F5-F14]", "[F28\u2013F34]", "[F7\u2011F12]", "[F17/F23]", "[F1,F7-F9]",
     "[F14, F15, events]", "[F6 \u2014 exit reason is \"Error\", not OOM]",
     "[F21 shows its last restart was 12 days ago]", "[F7-style facts for both]",
 ]
 
 
 @pytest.mark.parametrize("answer", OFF_FORM)
-def test_an_off_form_marker_is_posted_as_written(tmp_path, answer):
+def test_an_off_form_marker_is_posted_as_written_and_marked_not_checked(tmp_path, answer):
     ws = workspace(tmp_path, [UNRELATED])
-    assert render_workspace(answer, ws) == answer
+    assert render_workspace(answer, ws) == f"{answer}\n\n{NOT_CHECKED}"
+
+
+@pytest.mark.parametrize("bracket", LISTS)
+def test_the_scenario_lists_and_ranges_are_read_as_citations(tmp_path, bracket):
+    ws = workspace(tmp_path, [UNRELATED])
+    answer = f"Pulled 13149 times [F1], and more {bracket}."
+    assert malformed_markers(normalise(answer)) == []
+    assert not [p for p in answer_problems(answer, ws) if "look like fact markers" in p]
 
 
 @pytest.mark.parametrize("bracket", FROM_SCENARIOS)
