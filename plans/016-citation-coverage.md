@@ -133,8 +133,8 @@ into the orchestrator, and a script that runs them over the 457 saved scenario a
 - [x] Word check, with the word lists and the key classification above (dropped by the count;
   kept as the count's instrument in `tests/citation_eval/words_016.py`)
 - [x] The count script, its output saved to `docs/journal/`
-- [ ] Hand labels for the three samples, in the journal entry: the flags done; the passes not
-  needed once the check was dropped; the 80 case-3 sentences still to label
+- [x] Hand labels for the three samples, in the journal entry: the flags and the 80 case-3
+  sentences; the passes not needed once the check was dropped
 - [x] Tests
 
 ## Step 2 — Build the comparison facts and wire everything in
@@ -223,7 +223,7 @@ Runs every scenario, since every diagnosis answer is reached:
 
 | Step | Plan | Outcome | Decision |
 | --- | --- | --- | --- |
-| 1 | Offline count; word check kept or not | 498 scenario answers (not 457: runs added since) and 63 end-to-end. Off-form answers 36 → 25, markers 58 → 36; of those left, most are claims in brackets, and 8 are ranges past 10. The word check flagged 2040 words in 412 of the 417 scenario answers that cite facts; of 60 sampled flags, at least 33 (55%) are correct sentences, against a 25% threshold. [the journal](../docs/journal/2026-12-27-016-step1.md) | Word check not merged; SKILL.md's line narrowed to leader words; a leader-word check is [#85](https://github.com/BenedatLLC/k8srca/issues/85); range limit stays 10 by the plan's rule |
+| 1 | Offline count; word check kept or not | 498 scenario answers (not 457: runs added since) and 63 end-to-end. Off-form answers 36 → 25, markers 58 → 36; of those left, most are claims in brackets, and 8 are ranges past 10. The word check flagged 2040 words in 412 of the 417 scenario answers that cite facts; of 60 sampled flags, at least 33 (55%) are correct sentences, against a 25% threshold. Case 3: of 40 marked finding sentences, 28 stated by their cited facts, 12 in part, none contradicted; of 40 unmarked, 14 observations (2 stated by an uncited fact), the rest architecture, inference or knowledge. [the journal](../docs/journal/2026-12-27-016-step1.md) | Word check not merged; SKILL.md's line narrowed to leader words; a leader-word check is [#85](https://github.com/BenedatLLC/k8srca/issues/85); range limit stays 10 by the plan's rule |
 | 2 | Build and unit tests | | |
 | 3 | Ten end-to-end runs | | |
 | 4 | Scenario suite at n=3 | | |

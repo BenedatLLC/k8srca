@@ -860,7 +860,7 @@ In outline; the plan states each step's five fields
      markers, each read by hand against its cited facts and labelled stated, stated in part, or
      not stated. Whether the claim is true is labelled separately, so a true claim its facts do
      not state still counts. The plan sets the sample size.
-2. **Unit tests** for the classification of every fact key ([§3.3](#33-a-check-for-comparison-and-status-words)), and for the comparison fact on the recorded results of the scenarios that call
+2. **Unit tests** ~~for the classification of every fact key ([§3.3](#33-a-check-for-comparison-and-status-words)), dropped with the word check,~~ for the comparison fact on the recorded results of the scenarios that call
    `k8s_get_pod_summaries`, one per namespace and all namespaces at once, with and without a
    namespace list, with empty namespaces absent from an all-namespaces result, with a namespace
    in neither the list nor the result, with a tie for the highest count, and with a
