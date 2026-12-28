@@ -2,11 +2,11 @@
 id: "016"
 title: How much of an answer its citations must cover
 type: change
-status: draft
-measured: false
+status: approved
+measured: true
 owner: Jeff Fischer
 issue: 70
-plan: none
+plan: plans/016-citation-coverage.md
 built: []
 not_built:
   - comparison facts derived across results
@@ -15,10 +15,12 @@ not_built:
   - check for comparison and status words
   - prompt lines for one pod listing over every namespace
   - offline count over saved answers
+  - every fact key classified for the word check, enforced by a test
+  - development.md's rules for a new fact, tool, knowledge-base entry or skill
 waits_on: []
 replaces: []
 related: ["010", "011", "014"]
-last_updated: 2026-12-18
+last_updated: 2026-12-27
 ---
 
 # 016 — How much of an answer its citations must cover
@@ -34,31 +36,50 @@ states the claims no single fact states, and what checks the rest. It replaces t
 one-off fixes that [process.md §2](../docs/process.md#2-tripwires) stopped after the third
 ([#49](https://github.com/BenedatLLC/k8srca/issues/49),
 [#50](https://github.com/BenedatLLC/k8srca/issues/50),
-[#57](https://github.com/BenedatLLC/k8srca/issues/57)). Read 010 §3 (the facts layer) and §5.2
+[#57](https://github.com/BenedatLLC/k8srca/issues/57)). Read [010 §3](010-facts-and-short-answers.md#3-the-facts-layer) (the facts layer) and [§5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks)
 (the markers and the host checks) first.
 
 Its adversarial review ([designs/README.md](README.md#an-adversarial-review-before-approval))
 is [#77](https://github.com/BenedatLLC/k8srca/issues/77), run by Codex from the goal and the evidence before the design. The owner's answers
-to its points are at the end of §4.
+to its points are at the end of [§4](#4-alternatives-considered).
+
+**Contents**
+
+- [1. Problem](#1-problem)
+- [2. Goal](#2-goal)
+- [3. Approach](#3-approach)
+  - [3.1 Comparison facts, derived across results](#31-comparison-facts-derived-across-results)
+  - [3.2 Reading the marker forms the agent writes](#32-reading-the-marker-forms-the-agent-writes)
+  - [3.3 A check for comparison and status words](#33-a-check-for-comparison-and-status-words)
+  - [3.4 When it is merged, and the constitution](#34-when-it-is-merged-and-the-constitution)
+  - [3.5 Worked examples](#35-worked-examples)
+    - [Example 1: "the most running pods" (cases 1 and 2: a comparison and a status word)](#example-1-the-most-running-pods-cases-1-and-2-a-comparison-and-a-status-word)
+    - [Example 2: a claim written inside a marker (case 4: markers the checks cannot read)](#example-2-a-claim-written-inside-a-marker-case-4-markers-the-checks-cannot-read)
+    - [Example 3: a list of markers that reads as cited (case 4: markers the checks cannot read, and the limit of §3.2)](#example-3-a-list-of-markers-that-reads-as-cited-case-4-markers-the-checks-cannot-read-and-the-limit-of-32)
+  - [3.6 Which tool calls the agent makes](#36-which-tool-calls-the-agent-makes)
+- [4. Alternatives considered](#4-alternatives-considered)
+- [5. What it changes](#5-what-it-changes)
+- [6. How we will know it worked](#6-how-we-will-know-it-worked)
+- [7. Open questions](#7-open-questions)
 
 ## 1. Problem
 
-Each fix since #49 closed one way an answer could look cited without being so, and each
+Each fix since [#49](https://github.com/BenedatLLC/k8srca/issues/49) closed one way an answer could look cited without being so, and each
 end-to-end run then found the next:
-- a reply with nothing to cite was asked to cite, and invented markers (#49);
-- a marker that names no fact was posted as if cited (#49);
-- an inventory answer cited an unrelated fact, because no fact stated the inventory (#57).
+- a reply with nothing to cite was asked to cite, and invented markers ([#49](https://github.com/BenedatLLC/k8srca/issues/49));
+- a marker that names no fact was posted as if cited ([#49](https://github.com/BenedatLLC/k8srca/issues/49));
+- an inventory answer cited an unrelated fact, because no fact stated the inventory ([#57](https://github.com/BenedatLLC/k8srca/issues/57)).
 
 Each fix worked in its own runs. The cases below remain. The checks pass all of them, because
 they read only numbers and marker forms. Evidence is from
-[#69](https://github.com/BenedatLLC/k8srca/pull/69)'s five end-to-end runs and from #57's
+[#69](https://github.com/BenedatLLC/k8srca/pull/69)'s five end-to-end runs and from [#57](https://github.com/BenedatLLC/k8srca/issues/57)'s
 offline pass over 457 saved scenario answers; the session ids are in
 [#70](https://github.com/BenedatLLC/k8srca/issues/70).
 
 1. **A comparison backed by one item's fact.** "kube-system has the most running pods, with
    16 [1]", where [1] is "kube-system has 16 pods, 16 with every container ready". "The most"
    compares seven namespaces, and the answer cites one. The record held the other six, but in
-   3 of the 8 end-to-end sessions that listed pods (§3.6) the investigator read them in seven
+   3 of the 8 end-to-end sessions that listed pods ([§3.6](#36-which-tool-calls-the-agent-makes)) the investigator read them in seven
    calls, one per namespace, so no single result or fact covers the comparison.
 2. **A word the fact does not state.** The answer says "running"; the fact says "ready". A
    completed Job's pod, or a running pod whose readiness probe fails, makes the two differ. From
@@ -67,17 +88,17 @@ offline pass over 457 saved scenario answers; the session ids are in
    requires that it is.
 3. **A claim no cited fact states.** With no marker, the checks ask the reply to cite
    something. With markers naming facts that state something else, they pass it as long as its
-   figures appear in those facts (§3.5, example 3). Nothing measures how often either happens.
+   figures appear in those facts ([§3.5](#35-worked-examples), example 3). Nothing measures how often either happens.
 4. **Markers in a form the checks cannot read,** in 33 of 457 saved scenario answers (about 7%):
    - about 14 are citations meant as real ones, written as ranges (`[F5-F14]`, `[F28–F34]`),
      slash lists (`[F17/F23]`) or mixes (`[F1,F7-F9]`);
    - about 19 put a claim inside the brackets: `[F6 — exit reason is "Error", not OOM]`,
      `[F21 shows its last restart was 12 days ago]`.
 
-   Since #69 the checks flag them, so the revision turn asks for a rewrite. One that survives
+   Since [#69](https://github.com/BenedatLLC/k8srca/pull/69) the checks flag them, so the revision turn asks for a rewrite. One that survives
    the revision is posted as written, looking cited.
 
-The checks also cost turns. In #69's runs every one of the five "which namespace has the most
+The checks also cost turns. In [#69](https://github.com/BenedatLLC/k8srca/pull/69)'s runs every one of the five "which namespace has the most
 running pods?" sessions needed a revision turn, 8 in all, each time because the first draft cited
 nothing, and one of five "what did you just
 tell me?" follow-ups needed one. At least one of those revisions was a real catch: a first draft
@@ -90,9 +111,9 @@ When this is done:
   stated by a fact that covers every subject compared, and the answer cites that fact;
 - a comparison or status word from a short list ("most", "all", "running", "failed" and the
   like) in the claim part of an answer is backed by a fact of the kind that states it, cited
-  in the same sentence (§3.3), or the host flags it;
+  in the same sentence ([§3.3](#33-a-check-for-comparison-and-status-words)), or the host flags it;
 - a comparison that covers only some of its subjects says which it does not cover, and names no
-  leader; so does one whose counts come from separate calls (§3.1);
+  leader; so does one whose counts come from separate calls ([§3.1](#31-comparison-facts-derived-across-results));
 - a listing of pods across namespaces is made in one call over every namespace, not one per
   namespace;
 - a list or range of markers is read as the citations it names; a claim written inside a
@@ -105,21 +126,21 @@ Out of scope:
 - **Claims no fact covers (case 3 of [§1](#1-problem)), beyond counting them.** No check can tell what a sentence
   claims without a model reading it, and the light reviewer that did that is off for cause
   ([010 §6](010-facts-and-short-answers.md#6-the-knowledge-base-and-the-light-reviewer)). This
-  design measures it offline (§6 step 1), counting finding sentences with no marker and reading
+  design measures it offline ([§6 step 1](#6-how-we-will-know-it-worked)), counting finding sentences with no marker and reading
   a sample of finding sentences against their cited facts by hand, so a later design knows the
   size of the problem. What the reviewer should become is
   [design 011](011-decision-models.md)'s question.
 - **Different checks for answers that are not diagnoses.** Inventory answers and follow-ups keep
-  the same checks (§4 says why).
+  the same checks ([§4](#4-alternatives-considered) says why).
 - **The grader.** Nothing here changes the checklists or the grader
   ([constitution P3](../docs/constitution.md#p3-the-measuring-instrument-is-frozen-for-the-length-of-a-design)).
 
 ## 3. Approach
 
-Four changes. Three are where 010 already does the same kind of work: code states what a single
-result cannot, and says what it does not cover (§3.1); the host reads the marker forms the agent
-actually writes (§3.2); and one deterministic check is added beside the figure check (§3.3). The
-fourth asks the agent for the one call that reads every namespace's pods (§3.6). The diagram shows one answer from
+Four changes. Three are where [010](010-facts-and-short-answers.md) already does the same kind of work: code states what a single
+result cannot, and says what it does not cover ([§3.1](#31-comparison-facts-derived-across-results)); the host reads the marker forms the agent
+actually writes ([§3.2](#32-reading-the-marker-forms-the-agent-writes)); and one deterministic check is added beside the figure check ([§3.3](#33-a-check-for-comparison-and-status-words)). The
+fourth asks the agent for the one call that reads every namespace's pods ([§3.6](#36-which-tool-calls-the-agent-makes)). The diagram shows one answer from
 the agent to Slack; the dashed parts are not built.
 
 ```mermaid
@@ -141,7 +162,7 @@ flowchart LR
 
 > **Not built.**
 
-Today each fact comes from one result (010 §3.1). A comparison needs every subject compared,
+Today each fact comes from one result ([010 §3.1](010-facts-and-short-answers.md#31-where-it-runs)). A comparison needs every subject compared,
 which may arrive in several results, so the worker derives comparison facts from the session's
 recorded facts after each append to `facts.jsonl`, not from a result.
 
@@ -152,7 +173,7 @@ count and Running count, highest first. A namespace with no phase recorded (a re
 k8stools 4.8.0) is named as such and never counted as Running.
 
 **A comparison fact says what it does not cover.** The facts layer derives only from what the
-agent read (§3.6), so a comparison may cover some of the subjects and not others. Stated as if
+agent read ([§3.6](#36-which-tool-calls-the-agent-makes)), so a comparison may cover some of the subjects and not others. Stated as if
 complete, it would be misread; stated with what is missing, it tells the agent and the reader
 that the comparison is partial, and names what the agent would have to read to finish it, if
 the question needs it. So:
@@ -165,7 +186,7 @@ the question needs it. So:
   when every namespace was read: "Of the 7 namespaces the cluster lists, all 7 read, in 7
   separate calls between 23:59:46 and 23:59:47: kube-system 16 pods (16 Running), openebs 9
   (9 Running), …". Separate calls read the cluster at separate moments, so a leader worked out
-  across them may have led at none of them. One call over every namespace is what §3.6 asks
+  across them may have led at none of them. One call over every namespace is what [§3.6](#36-which-tool-calls-the-agent-makes) asks
   for, and the word check's revision turn asks for it again (below).
 - **When it is not,** it gives the counts it has, names what is missing, and does not use a
   leader word ("most", "fewest"): "Of the 7 namespaces the cluster lists, 3 read: kube-system
@@ -173,7 +194,7 @@ the question needs it. So:
   kube-node-lease, kube-public, local-path-storage." With no namespace list read, it says so:
   "No namespace list was read, so other namespaces may exist."
 
-Leaving the leader word out of a partial comparison is what lets the word check of §3.3 catch an
+Leaving the leader word out of a partial comparison is what lets the word check of [§3.3](#33-a-check-for-comparison-and-status-words) catch an
 answer that claims "the most" from it: a leader word passes only from a comparison fact that
 states it, so the revision
 turn asks the agent either to read what is missing or to say the comparison covers only what
@@ -184,7 +205,7 @@ reads, otherwise.
 
 A namespace read with no pods needs a fact too. Today `k8s_get_pod_summaries` on an empty
 namespace derives nothing, so a comparison built from the recorded facts could not tell an empty
-namespace from one never read (§3.5, example 1, where three of seven were empty). The derivation
+namespace from one never read ([§3.5](#35-worked-examples), example 1, where three of seven were empty). The derivation
 gains a `pods_ready` fact for that case: "default has no pods".
 
 A call with no namespace needs the same care. It lists only the pods that exist, so an empty
@@ -193,7 +214,7 @@ empty namespaces: it holds no namespace list. So the facts derived from such a c
 it covered every namespace (their `source` gains the call's arguments; today it holds only the
 tool and the result number), and the comparison, which reads the whole record, counts a
 namespace that is on the list but absent from that result as having no pods. Without this, the
-one call that §3.6 asks for would read as partial: in `sesn_01YWhiXjQjiikfA5kMdRFwat`, the
+one call that [§3.6](#36-which-tool-calls-the-agent-makes) asks for would read as partial: in `sesn_01YWhiXjQjiikfA5kMdRFwat`, the
 one-call session of example 1, the record holds `pods_ready` facts for four of the seven listed
 namespaces, and the other three are empty. When the namespace list and the all-namespaces result
 were read in different results, the scope names both, and a namespace in the result but not on
@@ -221,12 +242,12 @@ entry it came from records when the call was made (`at` in
   the all-namespaces result and is counted (above), and one deleted since counts as having no
   pods, which is true by then.
 
-In the 8 sessions of §3.6 the pod reads of each session fell within about a second of each
+In the 8 sessions of [§3.6](#36-which-tool-calls-the-agent-makes) the pod reads of each session fell within about a second of each
 other and every session saw the same counts, so within one turn the risk is small; across the
 turns of a thread it is not. Further comparisons (restart counts across workloads, memory against limit across
 containers) are added the same way when an answer shows the need, not in advance.
 
-This keeps 010's rule that code, not the agent, states aggregates: 010 already has code state
+This keeps [010](010-facts-and-short-answers.md)'s rule that code, not the agent, states aggregates: [010](010-facts-and-short-answers.md) already has code state
 `killed_in_every_retained_life` across a container's lives. The facts layer still reads only
 recorded results, never the cluster (constitution
 [A1](../docs/constitution.md#a1-k8srca-never-touches-the-kubernetes-api-directly)).
@@ -240,15 +261,15 @@ and rendering both read the normalised text, so what is checked is what is poste
 - **Lists** (`[F17/F23]`, `[F1,F7-F9]` after expanding its range, `[F14, F15]`) become the
   marker form `MARKER` reads today, `[F17, F23]`.
 - **Short ranges** (`[F5-F14]`, with an en dash too) expand to each id they name, up to a limit
-  set from the offline count over saved answers (§6 step 1). A range past the limit stays
+  set from the offline count over saved answers ([§6 step 1](#6-how-we-will-know-it-worked)). A range past the limit stays
   off-form and is flagged as today: a range such as `[F23-F74]` names 52 facts, most of which
   the agent did not mean, and would print a note for each.
 - **A claim inside the brackets** (`[F21 shows its last restart was 12 days ago]`) is not
   rewritten before the checks. It stays flagged as off-form, as today, so the revision turn asks
-  the agent to name every fact and move its words into the sentence (#69's instruction).
+  the agent to name every fact and move its words into the sentence ([#69](https://github.com/BenedatLLC/k8srca/pull/69)'s instruction).
   Rewritten by the host before the checks, most such claims would pass unread:
   `[F13: Service/payment 0 ready endpoints]` would become prose with a single-digit figure,
-  which the figure check skips, and none of §3.3's words, so it would be posted cited to F13
+  which the figure check skips, and none of [§3.3](#33-a-check-for-comparison-and-status-words)'s words, so it would be posted cited to F13
   where today it is sent back.
 - **A claim inside the brackets that survives the revision is posted visibly unresolved**
   (owner, 2026-12-18, [#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 4). The bracket stays as the agent wrote it, no note is
@@ -259,7 +280,7 @@ and rendering both read the normalised text, so what is checked is what is poste
   beside the claim would present it as cited when nothing has checked that the fact states it.
   In example 2, F21 says nothing about 12 days.
 
-#69 first dropped off-form markers when rendering, and that deleted both the citations and the
+[#69](https://github.com/BenedatLLC/k8srca/pull/69) first dropped off-form markers when rendering, and that deleted both the citations and the
 agent's claims, so nothing here deletes text.
 
 ### 3.3 A check for comparison and status words
@@ -270,18 +291,18 @@ The figure check (`uncited_numbers` in
 [src/k8srca/facts/render.py](../src/k8srca/facts/render.py)) asks that every number in the claim
 lines appears in a fact the answer cites. A second check asks that a short list of words is
 backed by a fact **of the kind that can state it**, cited in the same sentence, not merely by a
-cited fact that contains the word (owner, 2026-12-18; §4 says why). There are three groups of words, and each
+cited fact that contains the word (owner, 2026-12-18; [§4](#4-alternatives-considered) says why). There are three groups of words, and each
 group names the kinds of fact that back it. The kinds are sets of fact keys kept beside the
-check; the plan fixes the lists before the offline count (§6 step 1):
+check; the plan fixes the lists before the offline count ([§6 step 1](#6-how-we-will-know-it-worked)):
 
 | Words | Backed by | Kinds today |
 | --- | --- | --- |
-| **Leader words:** "most", "fewest", "least", "no other", "the only" | a cited **comparison fact** (§3.1) that names a leader; for "most", "fewest" and "least", one whose statement uses the word | `pods_by_namespace` (planned) |
+| **Leader words:** "most", "fewest", "least", "no other", "the only" | a cited **comparison fact** ([§3.1](#31-comparison-facts-derived-across-results)) that names a leader; for "most", "fewest" and "least", one whose statement uses the word | `pods_by_namespace` (planned) |
 | **Quantifiers:** "all", "every", "none", "only" | a cited **aggregate fact**: one code states by counting a property over a whole set, such as a namespace's pods, a namespace's workloads, the nodes, or every life a container's record keeps | the comparison facts, `pods_ready`, `workloads_ready`, `nodes_ready`, `killed_in_every_retained_life` |
 | **Status words:** "running", "pending", "failed", "succeeded", "completed" | a cited **phase fact**, or a comparison fact counted from phase facts, that names that phase ("completed" is phase Succeeded) | `pods_phase`, `pod_failed`, `pods_succeeded`; `pods_by_namespace` where it states Running counts |
 
 - **A leader word needs a comparison that names a leader,** and "most", "fewest" and "least"
-  must also appear in it. A partial comparison names no leader (§3.1), so it is a comparison
+  must also appear in it. A partial comparison names no leader ([§3.1](#31-comparison-facts-derived-across-results)), so it is a comparison
   fact that still cannot back "the most" or "no other". "No other" and "the only" moved here
   from the quantifiers: they claim a comparison, and a `pods_ready` fact about one namespace
   would otherwise back "no other namespace has as many pods" ([#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 2).
@@ -293,10 +314,10 @@ check; the plan fixes the lists before the offline count (§6 step 1):
   wrong kind ([#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 2).
 - **A comparison fact backs a status word when it counts that phase.** `pods_by_namespace` is
   derived from the `pods_phase` facts and states each namespace's Running count, so it backs
-  "running", and the answer of §3.5's example 1 needs no second note for it. A comparison over
+  "running", and the answer of [§3.5](#35-worked-examples)'s example 1 needs no second note for it. A comparison over
   a recording with no phase states no Running count and backs no status word ([#77](https://github.com/BenedatLLC/k8srca/issues/77), finding
   1; owner, 2026-12-18).
-- **Facts the agent recorded never back these words** (`by: agent`, 010 §3.4). They are the
+- **Facts the agent recorded never back these words** (`by: agent`, [010 §3.4](010-facts-and-short-answers.md#34-what-the-agent-still-writes)). They are the
   agent's reading of one result, not a count code made.
 - **A fact of the wrong kind never backs them,** whatever its wording. A `pods_ready` fact never
   backs "running", and a fact whose scope reads "the pods of every namespace, as read" does not
@@ -304,63 +325,70 @@ check; the plan fixes the lists before the offline count (§6 step 1):
 
 The check reads the same lines as the figure check: claim lines, up to a "Next steps" heading.
 Words match whole and in any case, so "almost" is not "most" and "install" is not "all". "Most
-likely", the answer's own heading (010 §5.1), is not a comparison. **It reads each sentence's own citations** (owner, 2026-12-18, [#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 2): a listed word
+likely", the answer's own heading ([010 §5.1](010-facts-and-short-answers.md#51-shape)), is not a comparison. **It reads each sentence's own citations** (owner, 2026-12-18, [#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 2): a listed word
 is backed only by the facts named by markers in the same sentence, and a sentence with a listed
 word and no marker is flagged. A sentence ends at ".", "!" or "?" followed by a space, or at the
-end of a line, so a list item is a sentence. This is not the relevance heuristic #57 rejected,
+end of a line, so a list item is a sentence. This is not the relevance heuristic [#57](https://github.com/BenedatLLC/k8srca/issues/57) rejected,
 which would match a sentence's subject to a fact's subject to guess which facts a claim rests
 on: here the agent says which facts by where it puts the markers, and the check reads only
-that. The figure check is unchanged and still reads the facts the whole answer cites (010
-§5.2). A flagged word goes back in the same revision turn as the other findings, with the
+that. The figure check is unchanged and still reads the facts the whole answer cites ([010
+§5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks)). A flagged word goes back in the same revision turn as the other findings, with the
 instruction to cite, in that sentence, the fact that states it (a comparison fact where one
 exists), or to reword the claim to what its cited facts state.
 
-**When the key sets fall behind.** A new aggregate or phase fact that is not added to its set
-makes its words flagged, never passed: the cost is a revision turn, not an unbacked claim. A unit
-test checks that every key in the sets is one a deriver states.
+**When the key sets fall behind.** New facts will keep coming: from a new k8stools tool or
+field, from a deriver written for a new knowledge-base entry, and from further comparisons
+([§3.1](#31-comparison-facts-derived-across-results)). So the table beside the check classifies **every** key a deriver states, not only the
+ones that back a word: aggregate, phase, comparison, or none (owner, 2026-12-27). A unit test
+reads the key of every `Fact(...)` the facts layer constructs, from its syntax tree as
+[tests/test_no_direct_cluster_access.py](../tests/test_no_direct_cluster_access.py) reads calls
+(a key built from a pattern, such as `event_<reason>`, by its prefix), and fails on a key the
+table does not list, and on a listed key no deriver states. A new fact therefore cannot merge
+until someone decides which words it backs. A fact wrongly classified as none makes its words
+flagged, never passed: the cost is a revision turn, not an unbacked claim.
 
 **What it still passes.** It checks the kind of fact, not what the fact is about: "openebs has
 the most restarts [F9]" passes when F9 is the pod comparison fact with "most" in it, and "every
 pod in kube-system is ready [F4]" passes when F4 is openebs's `pods_ready` fact. Telling those
-apart needs the claim read against the fact, which is the light reviewer's question (design 011).
-The offline count (§6 step 1) reads a sample of the sentences it passes for this. If it is
+apart needs the claim read against the fact, which is the light reviewer's question ([design 011](011-decision-models.md)).
+The offline count ([§6 step 1](#6-how-we-will-know-it-worked)) reads a sample of the sentences it passes for this. If it is
 common, a later design could have the agent write claims in a structured form a check can read,
 as [#77](https://github.com/BenedatLLC/k8srca/issues/77) suggests; not now, because it changes the answer format the grader and readers see. And
-it may flag an ordinary sentence. The offline count over saved answers (§6 step 1) decides whether it is merged. It is in
+it may flag an ordinary sentence. The offline count over saved answers ([§6 step 1](#6-how-we-will-know-it-worked)) decides whether it is merged. It is in
 the design because it is deterministic, costs nothing at run time, and the comparison facts of
-§3.1 give a flagged claim something true to cite. If the offline count finds it flags too many
-correct sentences, it is not merged, and §3.1, §3.2 and §3.6 are merged without it (§3.4).
+[§3.1](#31-comparison-facts-derived-across-results) give a flagged claim something true to cite. If the offline count finds it flags too many
+correct sentences, it is not merged, and [§3.1](#31-comparison-facts-derived-across-results), [§3.2](#32-reading-the-marker-forms-the-agent-writes) and [§3.6](#36-which-tool-calls-the-agent-makes) are merged without it ([§3.4](#34-when-it-is-merged-and-the-constitution)).
 
 ### 3.4 When it is merged, and the constitution
 
 **No switches.** Each part is built and measured on this design's branch, and is merged only
 after the steps of [§6](#6-how-we-will-know-it-worked) that measure it meet their success
 criteria. Once merged, it is always on; `k8srca.yaml` gains no setting for it. A part that a
-step of §6 stops is not merged, and the stop goes to a checkpoint
-([process.md §3](../docs/process.md#3-the-checkpoint)). The word check of §3.3 is merged only if
-§6's step 1, the offline count over saved answers, keeps it. The reason: `main` then holds only
+step of [§6](#6-how-we-will-know-it-worked) stops is not merged, and the stop goes to a checkpoint
+([process.md §3](../docs/process.md#3-the-checkpoint)). The word check of [§3.3](#33-a-check-for-comparison-and-status-words) is merged only if
+[§6](#6-how-we-will-know-it-worked)'s step 1, the offline count over saved answers, keeps it. The reason: `main` then holds only
 what the measurements have passed, as [development.md](../docs/development.md#making-a-change-step-by-step)
 already requires of a change to the agent, which is evaluated before its pull request is merged.
 
-Measuring on the branch needs each live run of §6 to run the branch's code, prompts and skill:
-- **The scenario suite** (§6 step 4) does. It builds the coordinator and the investigator from
+Measuring on the branch needs each live run of [§6](#6-how-we-will-know-it-worked) to run the branch's code, prompts and skill:
+- **The scenario suite** ([§6 step 4](#6-how-we-will-know-it-worked)) does. It builds the coordinator and the investigator from
   the working tree for each scenario (`sync_agent` in
   [scenario/runner.py](../src/k8srca/scenario/runner.py)), takes the working tree's `k8s-rca`
   skill with `--local-skill k8s-rca`, and runs the host checks and the worker (`k8srca poller`)
   from the working tree.
-- **The end-to-end test** (§6 step 3, [tests/test_e2e_slack.py](../tests/test_e2e_slack.py))
+- **The end-to-end test** ([§6 step 3](#6-how-we-will-know-it-worked), [tests/test_e2e_slack.py](../tests/test_e2e_slack.py))
   does only in part. Its orchestrator and worker run from the working tree, so it measures
-  §3.1 to §3.3 on the branch. But it uses production's agents and skills, the ones
-  `k8srca sync` last uploaded, so §3.6's prompt lines and the SKILL.md line of §5 reach it only
+  [§3.1](#31-comparison-facts-derived-across-results) to [§3.3](#33-a-check-for-comparison-and-status-words) on the branch. But it uses production's agents and skills, the ones
+  `k8srca sync` last uploaded, so [§3.6](#36-which-tool-calls-the-agent-makes)'s prompt lines and the SKILL.md line of [§5](#5-what-it-changes) reach it only
   through a sync to production, which [development.md](../docs/development.md#releases-and-production)
   runs after a merge. Before step 3, the end-to-end test needs to build its agents and skill from
   the working tree, as the scenario runner does. That is a change to the test tooling, with its
-  own issue (§7).
+  own issue ([§7](#7-open-questions)).
 
 **The constitution.** Nothing here adds a credential, a process or a data flow: the comparison
 facts are derived in the worker from facts already in the workspace, the normalising and the
 word check run in the host, where the checks of
-[010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks) run, and §3.6
+[010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks) run, and [§3.6](#36-which-tool-calls-the-agent-makes)
 changes only two prompts. Tests stay hermetic
 ([constitution A7](../docs/constitution.md#a7-tests-are-hermetic)): each part is unit-tested on
 recorded results and on saved answers, with no cluster or model.
@@ -368,7 +396,7 @@ recorded results and on saved answers, with no cluster or model.
 ### 3.5 Worked examples
 
 Three real sessions, each followed from the question through the tool calls and facts to the
-posted answer, then through what this design would change. The first comes from #69's
+posted answer, then through what this design would change. The first comes from [#69](https://github.com/BenedatLLC/k8srca/pull/69)'s
 end-to-end runs against the development cluster (2026-12-12), the other two from scenario-suite
 runs kept in the run archive ([docs/run-archive.md](../docs/run-archive.md)). Quoted text is as
 the session wrote it; "would" marks what is not built. The case numbers in the headings are the
@@ -453,7 +481,7 @@ made one `k8s_get_pod_summaries()` call over every namespace, which gave the sam
 figure check caught it, and the revision cited F2. That is the revision turn doing its job, and
 it still ends at case 1.
 
-**What would change.** On k8stools 4.8.0, with §3.1 built:
+**What would change.** On k8stools 4.8.0, with [§3.1](#31-comparison-facts-derived-across-results) built:
 - results 2 to 4 each state a fact: "default has no pods", and likewise for the other two;
 - in the one-call session, `sesn_01YWhiXjQjiikfA5kMdRFwat`, the comparison would be complete
   too: its result listed every namespace's pods, so the three namespaces absent from it count as
@@ -470,10 +498,10 @@ it still ends at case 1.
   then openebs, 9 (9 Running); local-path-storage and sregym, 1 each; default,
   kube-node-lease and kube-public have none".
 
-The draft citing F2 would then fail the word check of §3.3: F2 is a `pods_ready` fact, neither
+The draft citing F2 would then fail the word check of [§3.3](#33-a-check-for-comparison-and-status-words): F2 is a `pods_ready` fact, neither
 a comparison fact, which "most" needs, nor a fact that counts phase, which "running" needs. The revision turn would ask for the fact that states them. In this session no fact states
 "most", so the agent would have to list the pods in one call or give the counts without a
-leader. With one call, as in the one-call session and as §3.6's prompt lines ask, the posted
+leader. With one call, as in the one-call session and as [§3.6](#36-which-tool-calls-the-agent-makes)'s prompt lines ask, the posted
 answer would read:
 
 > **kube-system** has the most running pods, with **16** [1].
@@ -484,13 +512,13 @@ answer would read:
 > results)
 
 The one note backs both words: the comparison names the leader with "most", and it counts the
-Running pods (§3.3).
+Running pods ([§3.3](#33-a-check-for-comparison-and-status-words)).
 
 Had the investigator stopped after kube-system and openebs, the comparison would have read "Of
 the 7 namespaces the cluster lists, 2 read: kube-system 16 pods (16 Running), openebs 9 (9
 Running). Not read: default, kube-node-lease, kube-public, local-path-storage, sregym", with no
 "most". An answer claiming "the most" from it would fail the word check, and the revision turn
-would show the agent which five namespaces to read. With §3.6's prompt lines, the investigator
+would show the agent which five namespaces to read. With [§3.6](#36-which-tool-calls-the-agent-makes)'s prompt lines, the investigator
 would more likely have read all seven in one call and never been in that position.
 
 The small live run of [§6](#6-how-we-will-know-it-worked) (step 3: ten end-to-end runs of this
@@ -520,13 +548,13 @@ F21 came from result 6, `k8s_get_workload_report` on `checkout`:
 
 F21 says nothing about 12 days. The bracket is not in the marker form, so rendering found no
 marker, printed no note, and posted the bracket as written, ids and all. No check read the "12".
-This run predates #69, so the off-form check did not exist. The scenario runner also checks only
-the first answer of a scenario, not its follow-up (010 §5.2). In production today the
-orchestrator checks every turn, and #69's check would flag the bracket and ask for a rewrite;
+This run predates [#69](https://github.com/BenedatLLC/k8srca/pull/69), so the off-form check did not exist. The scenario runner also checks only
+the first answer of a scenario, not its follow-up ([010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks)). In production today the
+orchestrator checks every turn, and [#69](https://github.com/BenedatLLC/k8srca/pull/69)'s check would flag the bracket and ask for a rewrite;
 if the revision kept it, it would still be posted as written.
 
-**What would change.** With §3.2 built, the bracket would still be flagged before posting, as
-#69's check does today, and the revision turn would ask for the words moved into the sentence
+**What would change.** With [§3.2](#32-reading-the-marker-forms-the-agent-writes) built, the bracket would still be flagged before posting, as
+[#69](https://github.com/BenedatLLC/k8srca/pull/69)'s check does today, and the revision turn would ask for the words moved into the sentence
 and for the fact the claim rests on. Had the revision kept the bracket, it would be posted as
 written, with no note for F21, and under the notes:
 
@@ -534,7 +562,7 @@ written, with no note for F21, and under the notes:
 > facts it names.
 
 A reader is told the claim is unchecked rather than shown a note that looks like support for it.
-Rendering it as prose beside a note for F21, the earlier draft of §3.2, would have shown "12 days
+Rendering it as prose beside a note for F21, the earlier draft of [§3.2](#32-reading-the-marker-forms-the-agent-writes), would have shown "12 days
 ago [1]" with a note that says 3d21m.
 
 The same answer shows what the word check would do with an ordinary citation. "Every life since
@@ -568,19 +596,19 @@ The slash list is not in the marker form, so it was posted as written. The five 
 | F48 | payment's logs are kept for the current instance and the previous one only |
 | F61 | shipping used 17Mi of its memory limit (84.3%) in a sample 55s ago |
 
-**What would change.** With §3.2 built, the list becomes `[F19, F22, F37, F48, F61]`, and the
+**What would change.** With [§3.2](#32-reading-the-marker-forms-the-agent-writes) built, the list becomes `[F19, F22, F37, F48, F61]`, and the
 reader gets five numbered notes in place of five ids they cannot look up. That is what the
 citations are for: the reader can now see what the claim rests on. It also shows the limit of
 this design. None of the five facts says that the services show no errors or no restarts, and no
 check here reads that: "no" is too common a word for the word check's list. That is case 3, a
-claim no cited fact covers, which this design only counts (§2).
+claim no cited fact covers, which this design only counts ([§2](#2-goal)).
 
 ### 3.6 Which tool calls the agent makes
 
 **The models choose every tool call; the facts layer makes none.** The worker derives facts from
 the results of the calls the agent made, and never calls a tool on its own
 ([010 §3.1](010-facts-and-short-answers.md#31-where-it-runs)). So a comparison fact covers what
-the agent happened to read, which is why §3.1 has it say what it does not cover. Code choosing
+the agent happened to read, which is why [§3.1](#31-comparison-facts-derived-across-results) has it say what it does not cover. Code choosing
 the first reads itself is [design 011](011-decision-models.md)'s collector, which is on hold
 until [#70](https://github.com/BenedatLLC/k8srca/issues/70), this design's issue, closes.
 
@@ -626,8 +654,8 @@ So this design adds two prompt lines:
 
 These lines are not a rule written from one run
 ([process.md §2](../docs/process.md#2-tripwires), item 3). The per-namespace pattern recurs
-across the end-to-end runs of several issues, #50's and #69's (3 of the 8 sessions above), and
-the problem it feeds came up in #49, #57 and #69 (owner, 2026-12-18).
+across the end-to-end runs of several issues, [#50](https://github.com/BenedatLLC/k8srca/issues/50)'s and [#69](https://github.com/BenedatLLC/k8srca/pull/69)'s (3 of the 8 sessions above), and
+the problem it feeds came up in [#49](https://github.com/BenedatLLC/k8srca/issues/49), [#57](https://github.com/BenedatLLC/k8srca/issues/57) and [#69](https://github.com/BenedatLLC/k8srca/pull/69) (owner, 2026-12-18).
 
 And one upstream request
 ([constitution A4](../docs/constitution.md#a4-a-missing-capability-goes-upstream)): that
@@ -646,14 +674,14 @@ and the pod counts in scenario answers are about one workload ("ad, 1 pod, 0/1 r
 namespace comes from the end-to-end test's thread 3.3 ("Which namespace has the most running
 pods, and how many?"), which was written to exercise inventory answers. How often people ask such
 questions in Slack is not known. If the prompt lines do not bring the one-call pattern to the
-criterion of §6's small live run (step 3: pods listed in one call in at least nine of ten
+criterion of [§6](#6-how-we-will-know-it-worked)'s small live run (step 3: pods listed in one call in at least nine of ten
 runs), giving the coordinator the tool is the next option. A form of the tool that returns counts per namespace without the rows would be
 a k8stools request once a cluster we run on is large enough to need it.
 
 ## 4. Alternatives considered
 
 - **The agent states comparisons, and a check makes it cite every subject's fact.** The check
-  would have to know which facts a comparison spans, which is the relevance heuristic #57
+  would have to know which facts a comparison spans, which is the relevance heuristic [#57](https://github.com/BenedatLLC/k8srca/issues/57)
   rejected as fragile ([its decision comment](https://github.com/BenedatLLC/k8srca/issues/57#issuecomment-7662215500)).
   And an answer citing seven namespace facts for one sentence prints seven notes.
 - **Turn the light reviewer on**
@@ -663,33 +691,33 @@ a k8stools request once a cluster we run on is large enough to need it.
   and a claim no fact covers. Live, it mostly flagged true statements whose source it had not
   been shown, and its one measurement showed no gain beyond the noise
   ([010 §9.8](010-facts-and-short-answers.md#98-step-4-result-2026-10-22)). Changing what it is
-  belongs to design 011.
+  belongs to [design 011](011-decision-models.md).
 - **A "no recorded fact" marker** for a claim nothing covers: an easy way out of citing
-  anything. Rejected for #57.
+  anything. Rejected for [#57](https://github.com/BenedatLLC/k8srca/issues/57).
 - **Lighter checks for inventory answers and follow-ups,** to save their revision turns. The
-  revisions on #69's runs include at least one real catch (§1), and an inventory answer is as
+  revisions on [#69](https://github.com/BenedatLLC/k8srca/pull/69)'s runs include at least one real catch ([§1](#1-problem)), and an inventory answer is as
   checkable as a diagnosis once the comparison facts exist. The revisions on thread 3.3 came
-  from first drafts that cited nothing (#69), which lighter checks would hide rather than fix.
-  §6's small live run (step 3) records the revision turns on each thread against its count in
-  #69's runs, as a cost to watch.
+  from first drafts that cited nothing ([#69](https://github.com/BenedatLLC/k8srca/pull/69)), which lighter checks would hide rather than fix.
+  [§6](#6-how-we-will-know-it-worked)'s small live run (step 3) records the revision turns on each thread against its count in
+  [#69](https://github.com/BenedatLLC/k8srca/pull/69)'s runs, as a cost to watch.
 - **Expand every range.** A range names every id between its ends, and the agent's ranges span
-  up to 52 facts it did not all mean (§3.2).
-- **Drop off-form markers when rendering.** Tried in #69; it deleted claims and intended
+  up to 52 facts it did not all mean ([§3.2](#32-reading-the-marker-forms-the-agent-writes)).
+- **Drop off-form markers when rendering.** Tried in [#69](https://github.com/BenedatLLC/k8srca/pull/69); it deleted claims and intended
   citations.
 - **Give the coordinator `get_pod_summaries`** (add it to its `triage` toolset), so it lists pods
   across namespaces itself in one call. It would also save the delegation round trip. Not
   chosen (owner, 2026-12-17): it puts a listing that grows with the cluster into the
-  coordinator's context, which is the reason #50 kept it out; cluster-wide pod counts are rarely
+  coordinator's context, which is the reason [#50](https://github.com/BenedatLLC/k8srca/issues/50) kept it out; cluster-wide pod counts are rarely
   part of a diagnosis; and the per-namespace pattern comes largely from the coordinator's brief,
-  which a prompt line addresses (§3.6). It stays the next option if the prompt lines fall short.
+  which a prompt line addresses ([§3.6](#36-which-tool-calls-the-agent-makes)). It stays the next option if the prompt lines fall short.
 - **A counts-only tool in k8stools now.** It would keep even a large cluster's listing small, but
   nothing we run on needs it yet, and the investigator, not the coordinator, reads the listing.
 - **Leave the choice of calls to the agent** and only measure it. The 8 sessions above show the
   per-namespace pattern in 3, and two prompt lines cost almost nothing.
 - **A comparison fact that names a leader over whatever was read.** Simpler, but "kube-system has
   the most pods" over 2 of 7 namespaces would be misread as cluster-wide, and the word check
-  would pass an answer that repeats it. Naming what is missing, and no leader, avoids both (§3.1).
-- **Pass a listed word when it appears anywhere in a cited fact** (the first draft of §3.3).
+  would pass an answer that repeats it. Naming what is missing, and no leader, avoids both ([§3.1](#31-comparison-facts-derived-across-results)).
+- **Pass a listed word when it appears anywhere in a cited fact** (the first draft of [§3.3](#33-a-check-for-comparison-and-status-words)).
   Simpler, and it needs no key sets, but common words match by accident. In
   `sesn_01YWhiXjQjiikfA5kMdRFwat` every `pods_ready` fact's scope reads "the pods of every
   namespace, as read", so citing any one of them would back "every namespace is healthy"; a
@@ -704,65 +732,86 @@ a k8stools request once a cluster we run on is large enough to need it.
   2026-12-18, [#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 3); it is the option to reconsider if step 3 shows the prompt lines
   do not bring one call.
 - **Read the facts the whole answer cites,** as the figure check does (the second draft of
-  §3.3). Then a fact cited for one sentence backs a word in another, and every fact cited
+  [§3.3](#33-a-check-for-comparison-and-status-words)). Then a fact cited for one sentence backs a word in another, and every fact cited
   anywhere widens what passes. Rejected for each sentence's own citations (owner, 2026-12-18,
   [#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 2).
 - **Have "running" need a phase fact as well as the comparison fact.** The comparison is counted
   from the phase facts and states the Running counts, so a second note would repeat it. Rejected
   for letting a comparison fact back the phases it counts (owner, 2026-12-18, [#77](https://github.com/BenedatLLC/k8srca/issues/77), finding 1).
 - **State the rule only in the answer format** (SKILL.md: "a comparison needs a fact that
-  compares"), with no check. Kept as part of §3.1's change, since the agent should know the
+  compares"), with no check. Kept as part of [§3.1](#31-comparison-facts-derived-across-results)'s change, since the agent should know the
   comparison facts exist, but on its own it is an instruction with nothing that shows whether it
   is followed.
 
 **The adversarial review, [#77](https://github.com/BenedatLLC/k8srca/issues/77), point by point** (owner, 2026-12-18):
 1. *The status-word rule rejects the design's own example answer.* Taken: a comparison fact
-   backs a status word when it counts that phase (§3.3), so example 1's posted answer passes
+   backs a status word when it counts that phase ([§3.3](#33-a-check-for-comparison-and-status-words)), so example 1's posted answer passes
    with its one note. Step 3's criterion now asks that the posted answer pass the checks when
-   they are run again, not only that it cite the comparison fact (§6).
+   they are run again, not only that it cite the comparison fact ([§6](#6-how-we-will-know-it-worked)).
 2. *The check can accept a fact about the wrong claim.* Taken in part. The check reads each
    sentence's own citations, the namespace list no longer backs a quantifier, and "no other"
-   and "the only" need a comparison fact (§3.3). A fact of the right kind about the wrong subject
+   and "the only" need a comparison fact ([§3.3](#33-a-check-for-comparison-and-status-words)). A fact of the right kind about the wrong subject
    still passes; the offline count reads a sample of passes to size that, and structured claims
-   are left to a later design if it is common (§3.3, "What it still passes").
+   are left to a later design if it is common ([§3.3](#33-a-check-for-comparison-and-status-words), "What it still passes").
 3. *A complete comparison can combine reads from different times.* Taken. A comparison names a
    leader only from one result that listed every namespace's pods; facts carry the time they
-   were read, a re-read records its time, and the newest read of each namespace is used (§3.1).
+   were read, a re-read records its time, and the newest read of each namespace is used ([§3.1](#31-comparison-facts-derived-across-results)).
    Checked against the saved sessions: the reads of each session fell within a second and saw
    the same counts, but the record spans a thread's turns, a re-read with the same value kept
    no trace of its time, and two values for one subject sat side by side with nothing to choose
    between them.
 4. *Claims in brackets rendered as cited prose.* Taken. A claim in brackets that survives the
    revision is posted as written, with no note for the facts it names and a line under the notes
-   saying it was not checked (§3.2).
+   saying it was not checked ([§3.2](#32-reading-the-marker-forms-the-agent-writes)).
 5. *The case-3 count does not measure unsupported claims.* Taken. The count of sentences with
    no marker is reported as that symptom alone, and case 3 is sized by a hand-labelled sample
-   of finding sentences, with and without markers, read against their cited facts (§6 step 1).
+   of finding sentences, with and without markers, read against their cited facts ([§6 step 1](#6-how-we-will-know-it-worked)).
    Checked: today's checks passed four marked sentences that their facts do not state, on
    `sesn_016wAvNcGHTpZqqHNUUR1qb2`.
 6. *The live measurements are too small.* Taken. Step 3 reads the checks as an operational
    check and runs thread 3.3 ten times, with the one-call criterion set at nine of ten against
-   the 8 sessions' rate; step 4 runs the suite at n=3 under 004 §6.4's rule (§6).
+   the 8 sessions' rate; step 4 runs the suite at n=3 under [004 §6.4](004-scenario-testing.md#64-sampling-and-the-regression-rule)'s rule ([§6](#6-how-we-will-know-it-worked)).
 
 ## 5. What it changes
 
-- **Design 010 §5.2** (the host checks): gains the marker normalisation and, if it ships, the
-  word check. §3.3's table gains the comparison fact. 010 stays done; these sections are edited
+- **[Design 010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks)** (the host checks): gains the marker normalisation and, if it ships, the
+  word check. [§3.3](#33-a-check-for-comparison-and-status-words)'s table gains the comparison fact. [010](010-facts-and-short-answers.md) stays done; these sections are edited
   in place to describe the system once each part ships, with a link here.
 - **[001 §7.2](001-architecture.md#72-a-turn)** (a turn), which lists the host checks, and the
   [glossary](../docs/glossary.md)'s "Host checks" and "Fact marker" entries, once built.
 - **SKILL.md and the prompts:** one line on comparison facts and the marker forms, so the agent
-  writes what the host reads; and §3.6's lines on listing pods across namespaces in one call, in
+  writes what the host reads; and [§3.6](#36-which-tool-calls-the-agent-makes)'s lines on listing pods across namespaces in one call, in
   [the coordinator's prompt](../agents/rca-coordinator.system.md) and
   [the investigator's](../agents/k8s-investigator.system.md). They change the measured agent, so
   they go in with this design's measured steps and need `k8srca sync`.
-- **The coordinator's toolset:** unchanged (§3.6).
+- **The coordinator's toolset:** unchanged ([§3.6](#36-which-tool-calls-the-agent-makes)).
+- **The rules for adding to the agent** ([development.md](../docs/development.md)), once built.
+  New knowledge-base entries, k8stools tools and fields, and skills will keep arriving, and each
+  can undo part of this design without touching its code. development.md gains a short section
+  on what such a change keeps (owner, 2026-12-27):
+  - a new fact's key is classified for the word check ([§3.3](#33-a-check-for-comparison-and-status-words)), which the unit test enforces;
+  - a fact about several subjects is a comparison fact, derived as [§3.1](#31-comparison-facts-derived-across-results) says: a leader only from
+    one complete result, what it does not cover named, and the time of each read;
+  - a knowledge-base entry is not itself cited; when a cause it adds turns on a fact no deriver
+    states, the deriver it needs follows the two rules above;
+  - a new tool whose description invites one call per item, where one call covers them all, gets
+    an upstream request to say so, as [§3.6](#36-which-tool-calls-the-agent-makes) does for `get_pod_summaries`;
+  - skill and prompt text that shows an answer uses the marker form the host reads: `[F<n>]`,
+    several as a comma list, in the sentence the fact backs, with no words inside the brackets
+    ([§3.2](#32-reading-the-marker-forms-the-agent-writes)). A new skill that writes answers links to the k8s-rca skill's answer format rather
+    than restating it ([writing.md](../docs/writing.md#one-home-for-each-fact)).
+
+  The review skills need no change. They hold the procedure only and check a change against
+  development.md's criteria
+  ([development.md](../docs/development.md#reviews-by-a-coding-agent)), so the section gives the
+  review of a change to the agent its rules. Its review table gains them in the row for a change
+  to the agent.
 - **The measuring instrument:** unchanged. The checklists and grader are not touched.
 - **Upstream:** one k8stools request, to describe `get_pod_summaries`' all-namespaces form
-  (§3.6). Pod phase, which case 2 of [§1](#1-problem) needed (an answer says "running" where its
+  ([§3.6](#36-which-tool-calls-the-agent-makes)). Pod phase, which case 2 of [§1](#1-problem) needed (an answer says "running" where its
   fact says only "ready"), is in k8stools 4.8.0 and adopted
   ([#74](https://github.com/BenedatLLC/k8srca/issues/74)).
-- **Other work:** [#70](https://github.com/BenedatLLC/k8srca/issues/70), this design's issue, blocks [#19](https://github.com/BenedatLLC/k8srca/issues/19) (design 011's
+- **Other work:** [#70](https://github.com/BenedatLLC/k8srca/issues/70), this design's issue, blocks [#19](https://github.com/BenedatLLC/k8srca/issues/19) ([design 011](011-decision-models.md)'s
   first pass) and [#22](https://github.com/BenedatLLC/k8srca/issues/22) (the release tag).
 
 ## 6. How we will know it worked
@@ -770,11 +819,11 @@ a k8stools request once a cluster we run on is large enough to need it.
 In outline; the plan states each step's five fields
 ([process.md §1](../docs/process.md#1-plan-the-measurement-before-building)).
 
-1. **Offline, no cost.** Over the 457 saved scenario answers and #69's end-to-end answers:
+1. **Offline, no cost.** Over the 457 saved scenario answers and [#69](https://github.com/BenedatLLC/k8srca/pull/69)'s end-to-end answers:
    - how many answers the normalising changes, and how many off-form markers remain;
    - how many answers the word check flags, with a hand reading of a sample of flags as right or
      wrong, and of a sample of the sentences it passes, for a word backed by a fact of the right
-     kind about the wrong subject (§3.3, "What it still passes"). Stop: the word check is not merged if more than about one flag in four is a correct
+     kind about the wrong subject ([§3.3](#33-a-check-for-comparison-and-status-words), "What it still passes"). Stop: the word check is not merged if more than about one flag in four is a correct
      sentence (the plan fixes the number before the count runs);
    - how many finding sentences ("Why" and "Ruled out") carry no marker, reported as that
      symptom alone: a sentence with markers can still cite facts that do not state it ([#77](https://github.com/BenedatLLC/k8srca/issues/77),
@@ -783,13 +832,13 @@ In outline; the plan states each step's five fields
      markers, each read by hand against its cited facts and labelled stated, stated in part, or
      not stated. Whether the claim is true is labelled separately, so a true claim its facts do
      not state still counts. The plan sets the sample size.
-2. **Unit tests** for the comparison fact on the recorded results of the scenarios that call
+2. **Unit tests** for the classification of every fact key ([§3.3](#33-a-check-for-comparison-and-status-words)), and for the comparison fact on the recorded results of the scenarios that call
    `k8s_get_pod_summaries`, one per namespace and all namespaces at once, with and without a
    namespace list, with empty namespaces absent from an all-namespaces result, and with a
    recording that has no phase; and that separate reads name no leader, that a re-read records
    its time, and that the newest of two reads of a namespace is used.
 3. **Live, small.** Two threads of the end-to-end test
-   ([tests/test_e2e_slack.py](../tests/test_e2e_slack.py)), run on this design's branch (§3.4)
+   ([tests/test_e2e_slack.py](../tests/test_e2e_slack.py)), run on this design's branch ([§3.4](#34-when-it-is-merged-and-the-constitution))
    and read by hand, thread 3.3 ten times and thread 1.1 five:
    - thread 3.3, "Which namespace has the most running pods, and how many? One sentence.";
    - thread 1.1's follow-up, "Which namespaces exist? One sentence, names only.", asked after a
@@ -800,19 +849,19 @@ In outline; the plan states each step's five fields
    - **The checks and the comparison fact work in the live agent.** In at least eight of ten
      runs of thread 3.3, the posted answer cites the comparison fact, and the host's checks, run
      again offline on the posted answer, flag nothing; the revised reply is not checked again
-     live (010 §5.2), so this is what shows it passes them. This is an operational check of
-     built code, not a measured effect: §6 step 1 and step 2 measure the checks.
-   - **The prompt lines change the calls.** In the 8 sessions of §3.6, 4 already made one call
+     live ([010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks)), so this is what shows it passes them. This is an operational check of
+     built code, not a measured effect: [§6 step 1](#6-how-we-will-know-it-worked) and step 2 measure the checks.
+   - **The prompt lines change the calls.** In the 8 sessions of [§3.6](#36-which-tool-calls-the-agent-makes), 4 already made one call
      over every namespace and nothing else, so four of five would not tell the prompt lines
      from no change. Success is one call over every namespace, with no per-namespace call, in
      at least nine of ten runs of thread 3.3; at the 8 sessions' rate of 4 in 8, that happens by
      chance about once in a hundred.
 
-   Revision turns are recorded per thread as a cost to watch, not a success criterion. In #69's
+   Revision turns are recorded per thread as a cost to watch, not a success criterion. In [#69](https://github.com/BenedatLLC/k8srca/pull/69)'s
    five runs, thread 3.3 needed 8 (2, 1, 2, 2 and 1) and thread 1.1's follow-up none. All 8 came
    from a first draft that cited nothing, which nothing here targets beyond SKILL.md's line
-   (§5), and the word check adds a reason to revise, including in a session that reads the namespaces
-   in separate calls, whose comparison names no leader (§3.1), so this design predicts no fall; these runs
+   ([§5](#5-what-it-changes)), and the word check adds a reason to revise, including in a session that reads the namespaces
+   in separate calls, whose comparison names no leader ([§3.1](#31-comparison-facts-derived-across-results)), so this design predicts no fall; these runs
    could not show a small change either way. The plan sets a ceiling per thread past which the
    step stops for a checkpoint.
 
@@ -825,31 +874,36 @@ In outline; the plan states each step's five fields
    reached and the whole suite runs; the plan writes that list down before the run. A scenario
    that regresses under the rule stops the step for a checkpoint.
 
-Each part is merged only once the steps that measure it meet their success criteria (§3.4).
+Each part is merged only once the steps that measure it meet their success criteria ([§3.4](#34-when-it-is-merged-and-the-constitution)).
 
 Steps 3 and 4, the small live run and the scenario-suite run, spend the live-evaluation budget, so
 they need this design to be the measured one: only one design at a time may spend that budget
-([constitution P5](../docs/constitution.md#p5-one-measured-design-at-a-time)). None is measured
-now.
+([constitution P5](../docs/constitution.md#p5-one-measured-design-at-a-time)). The owner decided
+that it will be (2026-12-27): no part of it merges to `main` before these evaluation runs ([§3.4](#34-when-it-is-merged-and-the-constitution)).
+It is the measured design in the [index](README.md#index), and its [plan](../plans/016-citation-coverage.md) holds the steps, their measurement fields and the budget.
 
 ## 7. Open questions
 
-- [ ] Whether 016 becomes the measured design, the one design allowed to spend the
+- [x] Whether 016 becomes the measured design, the one design allowed to spend the
       live-evaluation budget
-      ([constitution P5](../docs/constitution.md#p5-one-measured-design-at-a-time)), for §6's two
-      live steps (step 3, fifteen end-to-end runs, ten of one thread and five of
-      another; step 4, the scenario suite at n=3 against the baseline), and its budget. Owner.
-- [ ] The word lists and fact-key sets of §3.3, and the flag rate past which the word check is not merged. Set in
-      the plan, before the offline count over saved answers (§6 step 1). Owner.
-- [ ] The range limit of §3.2. Set from the offline count (§6 step 1).
-- [ ] An issue for the end-to-end test to build its agents and skill from the working tree, as
-      the scenario runner does, so that step 3 measures this design's prompt lines before they
-      are merged (§3.4). Needed before step 3. Owner.
-- [ ] If the prompt lines do not reach the one-call criterion (§6 step 3: pods listed in one call
+      ([constitution P5](../docs/constitution.md#p5-one-measured-design-at-a-time)), for [§6](#6-how-we-will-know-it-worked)'s two
+      live steps. Yes (owner, 2026-12-27): it is evaluated before it merges to `main`.
+- [ ] The budget for [§6](#6-how-we-will-know-it-worked)'s two live steps: step 3, fifteen end-to-end runs, ten of one thread and
+      five of another; step 4, the 15 scenarios at n=3 against the baseline, 45 runs at about
+      $0.20–0.70 each plus about $0.07 to grade each answer
+      ([development.md](../docs/development.md#evaluations-cheapest-first)), so roughly $12–35.
+      Set in the [plan](../plans/016-citation-coverage.md#budget-and-calendar): at most $70 in all. Owner.
+- [ ] The word lists and fact-key sets of [§3.3](#33-a-check-for-comparison-and-status-words), and the flag rate past which the word check is not merged. Set in
+      the plan, before the offline count over saved answers ([§6 step 1](#6-how-we-will-know-it-worked)). Owner.
+- [ ] The range limit of [§3.2](#32-reading-the-marker-forms-the-agent-writes). Set from the offline count ([§6 step 1](#6-how-we-will-know-it-worked)).
+- [x] An issue for the end-to-end test to build its agents and skill from the working tree, as
+      the scenario runner does: [#81](https://github.com/BenedatLLC/k8srca/issues/81), so that step 3 measures this design's prompt lines before they
+      are merged ([§3.4](#34-when-it-is-merged-and-the-constitution)). Needed before step 3. Owner.
+- [ ] If the prompt lines do not reach the one-call criterion ([§6 step 3](#6-how-we-will-know-it-worked): pods listed in one call
       in at least nine of ten runs), whether to give the coordinator `get_pod_summaries` after
-      all (§3.6). Owner, after step 3.
+      all ([§3.6](#36-which-tool-calls-the-agent-makes)). Owner, after step 3.
 - [ ] Whether to ask k8stools for a counts-only form of `get_pod_summaries`, once a cluster we
       run on is large enough to need it. Owner.
 - [ ] Whether case 3 of [§1](#1-problem), claims no recorded fact covers, needs its own design
-      once the hand-labelled sample (§6 step 1) gives its size, or goes to
+      once the hand-labelled sample ([§6 step 1](#6-how-we-will-know-it-worked)) gives its size, or goes to
       [design 011](011-decision-models.md)'s reviewer work. Owner, after step 1.
