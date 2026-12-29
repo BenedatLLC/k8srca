@@ -9,15 +9,15 @@ issue: 70
 plan: plans/016-citation-coverage.md
 built:
   - offline count over saved answers (step 1, 2026-12-27)
-  - comparison facts derived across results (step 2; measured in steps 3 and 4)
-  - read times on facts, newest read used (step 2)
+  - read times on facts (step 2)
   - marker lists and ranges normalised; a surviving claim in brackets marked unchecked (step 2)
-  - prompt lines for one pod listing over every namespace (step 2; kept after step 4)
+  - the end-to-end test builds its agents from the working tree (#81)
 not_built:
   - development.md's rules for a new fact, tool, knowledge-base entry or skill
   - "dropped: check for comparison and status words (step 1's count; a leader-word check is #85)"
   - "dropped: every fact key classified for the word check, enforced by a test"
   - "dropped after step 4: SKILL.md's lines on marker form and leader words"
+  - "dropped after step 4: comparison facts and the one-listing prompt lines"
 waits_on: []
 replaces: []
 related: ["010", "011", "014"]
@@ -43,6 +43,13 @@ one-off fixes that [process.md §2](../docs/process.md#2-tripwires) stopped afte
 Its adversarial review ([designs/README.md](README.md#an-adversarial-review-before-approval))
 is [#77](https://github.com/BenedatLLC/k8srca/issues/77), run by Codex from the goal and the evidence before the design. The owner's answers
 to its points are at the end of [§4](#4-alternatives-considered).
+
+> **Outcome (owner, 2026-12-29).** What merges is the reading of marker lists and ranges with the
+> "Not checked" line ([§3.2](#32-reading-the-marker-forms-the-agent-writes)), read times on every fact, and the end-to-end test building its agents from
+> the branch ([#81](https://github.com/BenedatLLC/k8srca/issues/81)). Dropped after measurement: the word check ([§3.3](#33-a-check-for-comparison-and-status-words), step 1), SKILL.md's
+> two lines ([§5](#5-what-it-changes), step 4), and the comparison fact and one-listing prompt lines ([§3.1](#31-comparison-facts-derived-across-results), [§3.6](#36-which-tool-calls-the-agent-makes)),
+> which served one smoke-test question and no diagnosis. The problem of claims no fact states is
+> left to [#87](https://github.com/BenedatLLC/k8srca/issues/87); the results and decisions are in [the plan](../plans/016-citation-coverage.md#results).
 
 **Contents**
 
@@ -108,17 +115,19 @@ cited the namespace list for "16 pods", and the revision cited kube-system's pod
 ## 2. Goal
 
 When this is done:
-- a comparison or aggregate over several subjects ("the most", "the only", "all", "none") is
-  stated by a fact that covers every subject compared, and the answer cites that fact;
+- ~~a comparison or aggregate over several subjects ("the most", "the only", "all", "none") is
+  stated by a fact that covers every subject compared, and the answer cites that fact~~;
+  not met: the comparison fact was cited in none of step 3's ten answers, and was dropped with
+  [§3.1](#31-comparison-facts-derived-across-results) (owner, 2026-12-29);
 - ~~a comparison or status word from a short list ("most", "all", "running", "failed" and the
   like) in the claim part of an answer is backed by a fact of the kind that states it, cited
   in the same sentence ([§3.3](#33-a-check-for-comparison-and-status-words)), or the host flags it~~;
   dropped by the offline count ([§3.3](#33-a-check-for-comparison-and-status-words)); SKILL.md's line asking the agent to name a
   leader only from a fact that states it was taken out after step 4 ([§5](#5-what-it-changes)), so nothing enforces it;
-- a comparison that covers only some of its subjects says which it does not cover, and names no
-  leader; so does one whose counts come from separate calls ([§3.1](#31-comparison-facts-derived-across-results));
-- a listing of pods across namespaces is made in one call over every namespace, not one per
-  namespace;
+- ~~a comparison that covers only some of its subjects says which it does not cover, and names no
+  leader; so does one whose counts come from separate calls ([§3.1](#31-comparison-facts-derived-across-results))~~; dropped with §3.1 (owner, 2026-12-29);
+- ~~a listing of pods across namespaces is made in one call over every namespace, not one per
+  namespace~~; met in step 3 (10 of 10), then dropped with [§3.6](#36-which-tool-calls-the-agent-makes) (owner, 2026-12-29);
 - a list or range of markers is read as the citations it names; a claim written inside a
   marker's brackets is sent back for a rewrite, and one that survives the revision is posted
   visibly unresolved, with no note for the facts it names;
@@ -163,6 +172,12 @@ flowchart LR
 ```
 
 ### 3.1 Comparison facts, derived across results
+
+> **Dropped (owner, 2026-12-29).** Built in step 2 and measured in steps 3 and 4: no answer cited the
+> comparison fact (0 of 10 in step 3), and diagnoses list pods over every namespace in 1 of 45
+> sessions, so it served only the end-to-end test's thread 3.3. Taken out before merging, with
+> the re-reads file and the "has no pods" fact that served it. Read times on facts stay. The
+> section is kept as what was proposed and measured.
 
 > **Not built.**
 
@@ -627,6 +642,11 @@ claim no cited fact covers, which this design only counts ([§2](#2-goal)).
 
 ### 3.6 Which tool calls the agent makes
 
+> **Dropped (owner, 2026-12-29).** The prompt lines worked (one call in 10 of 10 step 3 runs, against 4 of
+> 8 before) but only for a question diagnoses do not ask, and their purpose was the comparison
+> fact of [§3.1](#31-comparison-facts-derived-across-results). Taken out before merging. The k8stools request
+> ([k8stools#50](https://github.com/BenedatLLC/k8stools/issues/50)) stands on its own.
+
 > **Not built:** the two prompt lines and the upstream request below. What it says of today's
 > calls describes the system as it is.
 
@@ -814,19 +834,18 @@ a k8stools request once a cluster we run on is large enough to need it.
   with them, the agent recorded facts of its own in 3 of 9 sessions against 8 of 9 without them
   and on main, and itbench-24 lost its diagnosis when the port no fact stated was dropped
   ([plan 016's step 4](../plans/016-citation-coverage.md#checkpoints)). Marker normalising reads lists without the first
-  line, and the agent ignored the second in all ten step 3 runs. Kept: [§3.6](#36-which-tool-calls-the-agent-makes)'s lines on listing pods across namespaces in one call, in
-  [the coordinator's prompt](../agents/rca-coordinator.system.md) and
-  [the investigator's](../agents/k8s-investigator.system.md). They change the measured agent, so
-  they go in with this design's measured steps and need `k8srca sync`.
+  line, and the agent ignored the second in all ten step 3 runs. [§3.6](#36-which-tool-calls-the-agent-makes)'s lines on listing pods across
+  namespaces in one call were taken out too (owner, 2026-12-29), so this design leaves the
+  prompts and SKILL.md as they were.
 - **The coordinator's toolset:** unchanged ([§3.6](#36-which-tool-calls-the-agent-makes)).
 - **The rules for adding to the agent** ([development.md](../docs/development.md)), once built.
   New knowledge-base entries, k8stools tools and fields, and skills will keep arriving, and each
   can undo part of this design without touching its code. development.md gains a short section
   on what such a change keeps (owner, 2026-12-27):
-  - a fact about several subjects is a comparison fact, derived as [§3.1](#31-comparison-facts-derived-across-results) says: a leader only from
-    one complete result, what it does not cover named, and the time of each read;
+  - ~~a fact about several subjects is a comparison fact, derived as [§3.1](#31-comparison-facts-derived-across-results) says~~: dropped with §3.1
+    (owner, 2026-12-29);
   - a knowledge-base entry is not itself cited; when a cause it adds turns on a fact no deriver
-    states, the deriver it needs follows the two rules above;
+    states, a deriver for it is added;
   - a new tool whose description invites one call per item, where one call covers them all, gets
     an upstream request to say so, as [§3.6](#36-which-tool-calls-the-agent-makes) does for `get_pod_summaries`;
   - skill and prompt text that shows an answer uses the marker form the host reads: `[F<n>]`,

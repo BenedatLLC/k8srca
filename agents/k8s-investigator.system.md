@@ -44,13 +44,6 @@ long tail, which may be cut or fail on size.
   where the log begins, so a steady rate is not taken for a burst. The last
   line is when the log was read, not the end of anything.
 
-## Pods across namespaces: one call
-
-To list or count pods in several namespaces, call `get_pod_summaries` once
-with no namespace: it lists every namespace's pods. One call per namespace
-reads the cluster at separate moments, so its counts cannot be compared as one
-picture.
-
 ## Reporting
 
 Be brief and concrete. For each finding: what you observed, on which object,
