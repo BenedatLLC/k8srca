@@ -213,8 +213,8 @@ Runs every scenario, since every diagnosis answer is reached:
 `uv run k8srca scenario compare F`, read with the regression rule
 ([process.md §6](../docs/process.md#6-two-loops)).
 
-- [ ] The 15 scenarios listed in the issue before the run
-- [ ] The run, its comparison, the listing count and a journal entry
+- [x] The 15 scenarios listed in the issue before the run
+- [x] The run, its comparison, the listing count and a journal entry
 - [ ] Documents updated once merged: [010 §5.2](../designs/010-facts-and-short-answers.md#52-footnotes-and-the-host-checks),
   [001 §7.2](../designs/001-architecture.md#72-a-turn), the glossary, and
   [development.md](../docs/development.md)'s rules for a new fact, tool, knowledge-base entry or
@@ -226,8 +226,8 @@ Runs every scenario, since every diagnosis answer is reached:
 | --- | --- | --- | --- |
 | 1 | Offline count; word check kept or not | 498 scenario answers (not 457: runs added since) and 63 end-to-end. Off-form answers 36 → 25, markers 58 → 36; of those left, most are claims in brackets, and 8 are ranges past 10. The word check flagged 2040 words in 412 of the 417 scenario answers that cite facts; of 60 sampled flags, at least 33 (55%) are correct sentences, against a 25% threshold. Case 3: of 40 marked finding sentences, 28 stated by their cited facts, 12 in part, none contradicted; of 40 unmarked, 14 observations (2 stated by an uncited fact), the rest architecture, inference or knowledge. [the journal](../docs/journal/2026-12-27-016-step1.md) | Word check not merged; SKILL.md's line narrowed to leader words; a leader-word check is [#85](https://github.com/BenedatLLC/k8srca/issues/85); range limit stays 10 by the plan's rule |
 | 2 | Build and unit tests | Built: marker normalising, read times, the comparison fact, the prompt lines; the word check moved out of host code. 1843 passed, 7 skipped | Done |
-| 3 | Ten end-to-end runs | One call over every namespace in 10 of 10 (criterion: 9). The comparison fact cited in 0 of 10 (criterion: 8): no session read the namespace list, so it named no leader, and every answer cited kube-system's own fact for "the most". Revision turns 13 of 20 (ceiling 18); thread 1.1's follow-up 0 revised. $0.86. [The journal](../docs/journal/2026-12-27-016-step3.md) | Closed provisionally (owner, 2026-12-28): the comparison fact and the one-listing lines are kept or taken out on step 4's results; checkpoint below |
-| 4 | Scenario suite at n=3 | | |
+| 3 | Ten end-to-end runs | One call over every namespace in 10 of 10 (criterion: 9). The comparison fact cited in 0 of 10 (criterion: 8): no session read the namespace list, so it named no leader, and every answer cited kube-system's own fact for "the most". Revision turns 13 of 20 (ceiling 18); thread 1.1's follow-up 0 revised. $0.86. [The journal](../docs/journal/2026-12-27-016-step3.md) | Closed (owner, 2026-12-28); the comparison fact and the one-listing lines kept on step 4's results (owner, 2026-12-29) |
+| 4 | Scenario suite at n=3 | 45 runs, $16.99 in sessions. Three scenarios regress under the rule (itbench-24, itbench-80, jvm-oom-with-metrics), against a baseline from 2026-11-01 that predates more than ten agent changes on main. Listings over every namespace: 1 of 45 (before: 2 of 309). [The journal](../docs/journal/2026-12-28-016-step4.md) | SKILL.md's two paragraphs taken out (owner, 2026-12-29); step 4 closed; step 3 kept |
 
 ### Checkpoints
 
@@ -254,3 +254,25 @@ results the owner keeps them or takes them out before the pull request merges. T
 back one kind of question, which diagnoses rarely ask (the comparison fact would have been made in
 5 of 221 archived sessions, all on the development cluster), so whether they cost diagnoses
 anything decides it, not thread 3.3.
+
+**Step 4, 2026-12-28.** Three scenarios regress under the regression rule: itbench-24 (diagnosis
+3/3 → 2/3), itbench-80 (1/5 → 0/3) and jvm-oom-with-metrics (checklist 13.0 → 12.0).
+
+- *Was the hypothesis wrong?* Not shown. None of the nine regressed sessions made a comparison
+  fact or listed pods over every namespace; in itbench-24's missed run the revision dropped the
+  port after 010's figures check, among others, asked about it.
+- *Was the measurement unable to see the effect?* Yes, in part: the baseline is from 2026-11-01,
+  and main has changed the agent in more than ten commits since, so the comparison is 016 plus
+  all of those.
+- *Is the implementation incomplete?* The off-form marker request still says "no ranges".
+
+Worked out after (journal): main without 016 regresses on itbench-80 and jvm-oom-with-metrics
+too, so those two are not 016's. itbench-24's comes from the agent recording fewer facts of its
+own: main 8 of 9 sessions tried in three scenarios, the branch 3 of 9, the branch without
+SKILL.md's two new paragraphs 8 of 9, with itbench-24's diagnosis back to 3/3.
+
+Decision (owner, 2026-12-29): SKILL.md's two new paragraphs, on marker form and leader words,
+are taken out, and step 4 is closed. Step 3's provisional decision becomes keep: the comparison
+fact and the one-listing prompt lines did nothing measurable to diagnoses (pods listed over every
+namespace in 1 of 45 sessions). The regressions in itbench-80 and jvm-oom-with-metrics are main's,
+not 016's; the loss of evidence no fact states is [#87](https://github.com/BenedatLLC/k8srca/issues/87).

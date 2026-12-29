@@ -118,13 +118,6 @@ facts, and the reader sees each cited fact in a note under the answer; the
 prose can say "at its limit" where [F7] says 300Mi. A figure in the prose must
 be in a fact it cites. Put no fact ids anywhere but in markers, and write no
 Evidence or Sources section: the host numbers the markers and adds the notes.
-Cite several facts as [F3, F7], with nothing else inside the brackets.
-
-Name a leader ("the most", "the fewest", "the only", "no other") only when a
-fact states it, and cite that fact in the sentence. When none does, give the
-counts the facts state, or say what was not read. For pods across namespaces
-the facts layer states a comparison, which names a leader only when one call
-read every namespace.
 
 ## Knowledge base
 

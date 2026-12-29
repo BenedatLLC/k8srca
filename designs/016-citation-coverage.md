@@ -9,18 +9,19 @@ issue: 70
 plan: plans/016-citation-coverage.md
 built:
   - offline count over saved answers (step 1, 2026-12-27)
+  - comparison facts derived across results (step 2; measured in steps 3 and 4)
+  - read times on facts, newest read used (step 2)
+  - marker lists and ranges normalised; a surviving claim in brackets marked unchecked (step 2)
+  - prompt lines for one pod listing over every namespace (step 2; kept after step 4)
 not_built:
-  - comparison facts derived across results
-  - read times on facts, newest read used
-  - marker lists and ranges normalised; a surviving claim in brackets marked unchecked
-  - prompt lines for one pod listing over every namespace
   - development.md's rules for a new fact, tool, knowledge-base entry or skill
   - "dropped: check for comparison and status words (step 1's count; a leader-word check is #85)"
   - "dropped: every fact key classified for the word check, enforced by a test"
+  - "dropped after step 4: SKILL.md's lines on marker form and leader words"
 waits_on: []
 replaces: []
 related: ["010", "011", "014"]
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 ---
 
 # 016 — How much of an answer its citations must cover
@@ -112,8 +113,8 @@ When this is done:
 - ~~a comparison or status word from a short list ("most", "all", "running", "failed" and the
   like) in the claim part of an answer is backed by a fact of the kind that states it, cited
   in the same sentence ([§3.3](#33-a-check-for-comparison-and-status-words)), or the host flags it~~;
-  dropped by the offline count ([§3.3](#33-a-check-for-comparison-and-status-words)): the agent is asked to name a leader only
-  from a fact that states it, and no host check enforces it;
+  dropped by the offline count ([§3.3](#33-a-check-for-comparison-and-status-words)); SKILL.md's line asking the agent to name a
+  leader only from a fact that states it was taken out after step 4 ([§5](#5-what-it-changes)), so nothing enforces it;
 - a comparison that covers only some of its subjects says which it does not cover, and names no
   leader; so does one whose counts come from separate calls ([§3.1](#31-comparison-facts-derived-across-results));
 - a listing of pods across namespaces is made in one call over every namespace, not one per
@@ -205,7 +206,7 @@ the question needs it. So:
   kube-node-lease, kube-public, local-path-storage." With no namespace list read, it says so:
   "No namespace list was read, so other namespaces may exist."
 
-(As designed; the check was dropped ([§3.3](#33-a-check-for-comparison-and-status-words), dropped), and SKILL.md's leader-word line ([§5](#5-what-it-changes)) asks the agent for the same.) Leaving the leader word out of a partial comparison is what lets the word check of [§3.3](#33-a-check-for-comparison-and-status-words) catch an
+(As designed; the check was dropped ([§3.3](#33-a-check-for-comparison-and-status-words)), and so was SKILL.md's leader-word line ([§5](#5-what-it-changes)).) Leaving the leader word out of a partial comparison is what lets the word check of [§3.3](#33-a-check-for-comparison-and-status-words) catch an
 answer that claims "the most" from it: a leader word passes only from a comparison fact that
 states it, so the revision
 turn asks the agent either to read what is missing or to say the comparison covers only what
@@ -302,9 +303,9 @@ agent's claims, so nothing here deletes text.
 > flags (55%) were sentences a reader finds correct, against the plan's threshold of 25%
 > ([the journal](../docs/journal/2026-12-27-016-step1.md)). The noise is ordinary words: "only port 8080",
 > "every ~2m", "Failed liveness probe — none configured", "most recent". Nothing below is built;
-> the section is kept as what was proposed and measured. In its place, SKILL.md asks the agent to
-> name a leader only when a fact states it ([§5](#5-what-it-changes)), and the comparison fact of [§3.1](#31-comparison-facts-derived-across-results) gives
-> it one to cite. A host check for the leader words alone is [#85](https://github.com/BenedatLLC/k8srca/issues/85), measured on its own.
+> the section is kept as what was proposed and measured. In its place SKILL.md asked the agent to
+> name a leader only when a fact states it, until step 4 took that line out ([§5](#5-what-it-changes)); the comparison
+> fact of [§3.1](#31-comparison-facts-derived-across-results) gives one to cite. A host check for the leader words alone is [#85](https://github.com/BenedatLLC/k8srca/issues/85), measured on its own.
 
 The figure check (`uncited_numbers` in
 [src/k8srca/facts/render.py](../src/k8srca/facts/render.py)) asks that every number in the claim
@@ -809,7 +810,11 @@ a k8stools request once a cluster we run on is large enough to need it.
   other") only when a fact states it, and cite that fact in the sentence. When none does, give
   the counts the facts state, or say what was not read." It was first written for every word of
   [§3.3](#33-a-check-for-comparison-and-status-words)'s lists, and narrowed to leader words when the offline count dropped the check
-  (owner, 2026-12-27); and [§3.6](#36-which-tool-calls-the-agent-makes)'s lines on listing pods across namespaces in one call, in
+  (owner, 2026-12-27). **Both SKILL.md lines were taken out (owner, 2026-12-29)** after step 4:
+  with them, the agent recorded facts of its own in 3 of 9 sessions against 8 of 9 without them
+  and on main, and itbench-24 lost its diagnosis when the port no fact stated was dropped
+  ([plan 016's step 4](../plans/016-citation-coverage.md#checkpoints)). Marker normalising reads lists without the first
+  line, and the agent ignored the second in all ten step 3 runs. Kept: [§3.6](#36-which-tool-calls-the-agent-makes)'s lines on listing pods across namespaces in one call, in
   [the coordinator's prompt](../agents/rca-coordinator.system.md) and
   [the investigator's](../agents/k8s-investigator.system.md). They change the measured agent, so
   they go in with this design's measured steps and need `k8srca sync`.
