@@ -71,9 +71,10 @@ class FactLog:
     def observe(self, tool: str, remote: str, arguments: dict, result: Any,
                 n: int | None = None, at: str | None = None) -> list[Fact]:
         """The facts in one MCP result. Never raises: a derivation that fails
-        leaves the result as it was. Each fact's `source` records the result's
+        leaves the result as it was. A new fact's `source` records the result's
         number, when it was read (`at`, the evidence entry's time) and the
-        call's arguments (design 016 §3.1)."""
+        call's arguments (design 016 §3.7). A fact already recorded keeps its
+        first read's source: a later identical result adds nothing."""
         try:
             structured = _structured(result)
             facts = derive(remote, arguments, structured) if structured is not None else []

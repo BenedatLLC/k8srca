@@ -116,7 +116,8 @@ that defines the term in full.
 
 **Host checks**
 : Checks the orchestrator runs on the agent's answer before posting it: every fact marker
-  resolves, the prose is at most 300 words, and every number is in a cited fact
+  resolves and none is off-form, the answer cites a fact, the prose is at most 300 words, and
+  every number is in a cited fact
   (`src/k8srca/review.py`). [001 §7.2](../designs/001-architecture.md#72-a-turn).
 
 **Read-only guarantee**
@@ -152,21 +153,10 @@ that defines the term in full.
   [Design 010 §3](../designs/010-facts-and-short-answers.md).
 
 **Fact marker (`[F<n>]`)**
-: The numbered reference to a fact that the agent writes in its answer. The orchestrator turns
-  markers into numbered notes and prints the cited facts in an Evidence block.
-
-**Comparison fact** (planned, not built)
-: A fact the worker derives from the facts already recorded rather than from one tool result, so
-  that it can compare subjects read in several results, such as which namespace has the most
-  pods. It names a leader only when one result covered every subject. [Design 016 §3.1](../designs/016-citation-coverage.md#31-comparison-facts-derived-across-results).
-
-**Aggregate fact, phase fact** (planned, not built, as kinds the host checks)
-: An aggregate fact is one code states by counting a property over a whole set, such as a
-  namespace's pods or every life a container's record keeps; only one backs "all", "every",
-  "none" or "only" in the sentence that cites it. A phase fact names a pod phase, and a
-  comparison fact counted from phase facts names the phases it counts; only these back
-  "running", "failed" and the like.
-  [Design 016 §3.3](../designs/016-citation-coverage.md#33-a-check-for-comparison-and-status-words).
+: The numbered reference to a fact that the agent writes in its answer. Several facts are cited
+  as `[F3, F7]`; a list such as `[F17/F23]` or a range of up to 10 ids such as `[F5-F7]` is read
+  as the markers it names. The orchestrator turns markers into numbered notes and prints the cited
+  facts in an Evidence block. [Design 016 §3.2](../designs/016-citation-coverage.md#32-reading-the-marker-forms-the-agent-writes).
 
 **Scope (of a fact)**
 : How much of the system's history a fact covers, such as "events cover the last 10 days" or

@@ -365,6 +365,9 @@ confidence word and the next steps carry the uncertainty.
 
 The agent writes plain sentences with markers that name facts, such as `[F7]`. Before the answer
 is posted, the host ([src/k8srca/facts/render.py](../src/k8srca/facts/render.py)):
+- reads a list or short range of markers as the markers it names, so `[F17/F23]` becomes
+  `[F17, F23]` and `[F5-F7]` becomes `[F5, F6, F7]`; a range of more than 10 ids (`RANGE_LIMIT`)
+  is left as written ([design 016 §3.2](016-citation-coverage.md#32-reading-the-marker-forms-the-agent-writes));
 - replaces each marker with a number in order of first use, `[1]`, `[2]`;
 - appends an **Evidence** block that prints each cited fact's `statement` and its source tool,
   from `facts.jsonl`.
@@ -402,8 +405,10 @@ off-form marker is flagged, so the revision turn asks for it rewritten. Renderin
 off-form marker as written, unlike a marker that names no fact: in saved scenario answers they
 were ranges and lists meant as real citations (`[F5-F14]`, `[F17/F23]`) and claims written
 inside the brackets (`[F21 shows its last restart was 12 days ago]`), in 33 of 457 answers, and
-dropping them deleted both. Whether the marker form should take ranges and lists is open
-([#70](https://github.com/BenedatLLC/k8srca/issues/70)). A reply
+dropping them deleted both. Lists and ranges of up to 10 ids are now read as markers (the first
+bullet above), so only longer ranges and claims written inside brackets remain off-form. A claim
+inside brackets that survives the revision turn is posted as written, with a line under the notes
+saying no check compared it with the facts it names ([design 016 §3.2](016-citation-coverage.md#32-reading-the-marker-forms-the-agent-writes)). A reply
 whose claims no recorded fact covers is still asked to cite one; #57's e2e runs did not reach
 that case after the inventory facts, and nothing yet shows how often it arises.
 

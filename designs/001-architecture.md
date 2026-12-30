@@ -869,7 +869,9 @@ Once a turn ends with an answer, the orchestrator checks it
 ([review.py](../src/k8srca/review.py), [design 010 §5.2](010-facts-and-short-answers.md))
 against the session's facts in `evidence/facts.jsonl`:
 
-1. every `[F<n>]` marker refers to a recorded fact;
+1. every `[F<n>]` marker refers to a recorded fact, and none is off-form; a list or a range of up
+   to 10 ids, such as `[F17/F23]` or `[F5-F7]`, is read as the markers it names
+   ([design 016 §3.2](016-citation-coverage.md#32-reading-the-marker-forms-the-agent-writes));
 2. the answer cites at least one fact;
 3. the prose is 300 words or fewer;
 4. every figure in the prose is in a fact the answer cites (figures under next steps are exempt).
@@ -877,7 +879,9 @@ against the session's facts in `evidence/facts.jsonl`:
 If any check fails, the orchestrator sends one more `user.message` listing the problems and posts
 that turn's answer instead. If the revision does not finish, it posts the first answer. Then it
 renders the markers as numbered notes and appends an **Evidence** block that prints each cited
-fact, in the same Slack message ([facts/render.py](../src/k8srca/facts/render.py)).
+fact, in the same Slack message ([facts/render.py](../src/k8srca/facts/render.py)). A claim written
+inside brackets that is still there after the revision is posted as written, with a line under the
+notes saying it was not checked.
 
 The checks need to read the session's workspace. When the orchestrator cannot see it (a cloud
 environment, or a sandbox on another host), the checks are skipped and the answer is posted as

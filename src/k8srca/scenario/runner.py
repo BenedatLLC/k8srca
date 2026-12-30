@@ -291,10 +291,16 @@ def branch_state(state: State, environment_id: str, path: Path) -> State:
     prompts are what a branch changes, and an agent inherited from production
     would be updated in place by `rebuild_agents`. A local skill is put in by
     `rebuild_agents` too, as its own skill object.
+
+    A stored agent whose id is one of production's is dropped too, whatever
+    file it came from: `rebuild_agents` would update it in place, before the
+    test could notice it was production's.
     """
     existing = State.load(path) if path.exists() else State()
+    prod_ids = {v.id for v in state.agents.values()}
     agents = {k: v for k, v in state.agents.items() if k not in SCENARIO_SCOPED_AGENTS}
-    agents.update({k: v for k, v in existing.agents.items() if k in SCENARIO_SCOPED_AGENTS})
+    agents.update({k: v for k, v in existing.agents.items()
+                   if k in SCENARIO_SCOPED_AGENTS and v.id not in prod_ids})
     return State(environment_id=environment_id, agents=agents, skills=dict(state.skills),
                  config_rev=state.config_rev)
 

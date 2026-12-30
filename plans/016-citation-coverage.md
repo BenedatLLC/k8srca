@@ -5,7 +5,7 @@ design: designs/016-citation-coverage.md
 owner: Jeff Fischer
 issue: 70             # the design's parent issue; each step is a sub-issue
 status: in progress
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 ---
 
 # Plan 016 — How much of an answer its citations must cover
@@ -282,3 +282,10 @@ and "has no pods" fact, and the two one-listing prompt lines are taken out too, 
 the end-to-end test's thread 3.3 and no diagnosis. What merges: marker normalising with the "Not
 checked" line, read times on facts, and #81. The final branch differs from what step 4 measured
 only by those removals, which bring the prompts back to main's.
+
+Then (owner, 2026-12-29): steps 3 and 4 are done when they have run and the owner has decided at
+their checkpoints, not only when their success criteria are met. Both ran, and both checkpoints
+are decided above, so [#82](https://github.com/BenedatLLC/k8srca/issues/82) and [#83](https://github.com/BenedatLLC/k8srca/issues/83) close with the pull request. Their original criteria
+and what each showed stay in the results table. The reason: a step whose measurement stopped it
+has still done its job once the decision is made; keeping its issue open would track nothing.
+Read times are narrowed to a fact's first read (design §3.7), after the review of the pull request.

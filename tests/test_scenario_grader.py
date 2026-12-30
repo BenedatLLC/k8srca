@@ -286,6 +286,21 @@ class TestScenarioStateIsolation:
         assert scoped.skills["cluster-architecture"].skill_id == "skill_prod_arch"
         assert scoped.agents["rca-coordinator"].id == "agent_e2e_coord"
 
+    def test_a_stored_state_holding_productions_agents_is_not_trusted(self, tmp_path):
+        """A stale or copied state file with production's ids must not reach
+        `rebuild_agents`, which would update production's agents in place."""
+        from k8srca.scenario.runner import branch_state
+        from k8srca.state import AgentState, State
+
+        path = tmp_path / "state.json"
+        State(environment_id="env_test",
+              agents={"rca-coordinator": AgentState("agent_prod_coord", 12, "m", "sonnet"),
+                      "k8s-investigator": AgentState("agent_e2e_inv", 3, "m", "haiku")},
+              ).save(path)
+        scoped = branch_state(self._prod(), "env_test", path)
+        assert "rca-coordinator" not in scoped.agents
+        assert scoped.agents["k8s-investigator"].id == "agent_e2e_inv"
+
     def test_rebuilding_creates_agents_rather_than_updating_productions(self, tmp_path,
                                                                         monkeypatch):
         import k8srca.sync as sync
