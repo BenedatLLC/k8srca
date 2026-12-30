@@ -55,6 +55,9 @@ class EvidenceRecord:
         self.root.mkdir(parents=True, exist_ok=True)
         done = [int(m.group(1)) for p in self.root.iterdir() if (m := _FILE.match(p.name))]
         self._n = itertools.count(max(done, default=0) + 1)
+        #: When the last call written was made: its facts record it as their
+        #: read time (design 016 §3.1).
+        self.last_at: str | None = None
 
     def write(self, tool: str, arguments: dict[str, Any], result: Any = None,
               error: BaseException | None = None) -> Path | None:
@@ -66,6 +69,7 @@ class EvidenceRecord:
             "arguments": arguments,
             "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
+        self.last_at = entry["at"]
         if error is not None:
             entry["error"] = f"{type(error).__name__}: {error}"
         else:

@@ -12,10 +12,15 @@ poller for that environment on the live sandbox network, so its tools reach
 the k8stools `k8srca up` started and the cluster behind it. Production is
 checked by `uv run k8srca check prod` instead.
 
+Its sessions use the working tree's coordinator, investigator and k8s-rca
+skill, not production's (#81): it builds its own copies of them before the
+first question, kept in .k8srca/e2e/, so a branch's prompts are measured
+before they merge. Production's agents and skills are never updated.
+
 Prerequisites, all of which must already be true:
 
     uv run k8srca up        # network, tunnel, kubeconfig, k8stools
-    uv run k8srca sync      # .k8srca/state.json: the agents the sessions use
+    uv run k8srca sync      # .k8srca/state.json: production's, which it starts from
 
 Then:
 
@@ -56,7 +61,13 @@ from k8srca.settings import SlackSettings, load_dotenv  # noqa: E402
 # Only here, past the opt-in skip: the hermetic suite never sees credentials.
 DOTENV = Path(__file__).resolve().parents[1] / ".env"
 load_dotenv(DOTENV)
-from k8srca.scenario.runner import start_poller  # noqa: E402
+from k8srca.scenario.runner import (  # noqa: E402
+    BRANCH_STATE,
+    _control_plane_client,
+    branch_state,
+    rebuild_agents,
+    start_poller,
+)
 from k8srca.slack.app import Orchestrator  # noqa: E402
 from k8srca.slack.sessions import SessionStore  # noqa: E402
 from k8srca.state import State  # noqa: E402
@@ -117,15 +128,21 @@ def transcript(tmp_path_factory):
     except envs.EnvironmentConfigError as exc:
         pytest.fail(str(exc))
 
-    # Production's agents, in the test environment: agents belong to no
-    # environment, and a session names the one it runs in.
+    # The working tree's agents and k8s-rca skill, in the test environment:
+    # agents belong to no environment, and a session names the one it runs in.
     work = tmp_path_factory.mktemp("live")
-    test_state = State(environment_id=test_id, agents=state.agents, skills=state.skills,
-                       config_rev=state.config_rev)
+    cfg = config_mod.load("k8srca.yaml")
+    test_state = branch_state(state, test_id, BRANCH_STATE)
+    kb = next(Path(p) for a in cfg.agents.values() for p in a.skills if Path(p).name == "k8s-rca")
+    used = rebuild_agents(cfg, test_state, client=_control_plane_client(), path=BRANCH_STATE,
+                          log=print, local_skills={"k8s-rca": kb})
+    for key in ("rca-coordinator", "k8s-investigator"):
+        assert test_state.agents[key].id != state.agents[key].id, f"{key} is production's"
+    print(f"working tree's agents: {test_state.agents['rca-coordinator'].id} "
+          f"v{test_state.agents['rca-coordinator'].version}, k8s-rca {used['k8s-rca']}")
     state_path = work / "state.json"
     test_state.save(state_path)
 
-    cfg = config_mod.load("k8srca.yaml")
     poller = start_poller(state_path, network=cfg.sandbox.network, environment="test",
                           log=work / "poller.log")
     try:
@@ -182,10 +199,18 @@ def _drive(cfg, state, work):
     return dict(slack=slack, store=store, first_ids=first_ids, second_ids=second_ids,
                 first_answers=first_answers, first_posts=first_posts,
                 sessions=sessions, sampler=sampler, first_wall=first_wall,
-                follow_wall=follow_wall, cost=cost)
+                follow_wall=follow_wall, cost=cost,
+                coordinator=state.agents["rca-coordinator"].id)
 
 
 class TestConcurrentInvestigations:
+    def test_the_sessions_run_the_working_trees_coordinator(self, transcript):
+        """#81: a branch's prompts reach the sessions before it merges."""
+        for ts, s in transcript["sessions"].items():
+            agent = getattr(s, "agent", None)
+            assert getattr(agent, "id", None) == transcript["coordinator"], (
+                f"thread {ts} ran {agent!r}, not the working tree's coordinator")
+
     def test_every_thread_was_answered(self, transcript):
         for ts, answer in transcript["first_answers"].items():
             assert answer and not answer.startswith(":warning:"), f"{ts}: {answer}"

@@ -247,6 +247,24 @@ def sync_agent(skill_dir: Path, cfg: Config, state: State, *,
 
     state.skills["cluster-architecture"] = SkillState(
         uploaded.skill_id, uploaded.version, uploaded.digest)
+    return rebuild_agents(cfg, state, client=client, path=path, log=log,
+                          local_skills=local_skills)
+
+
+def rebuild_agents(cfg: Config, state: State, *, client: Any, path: Path, log,
+                   local_skills: dict[str, Path] | None = None) -> dict[str, str]:
+    """Upload `local_skills` as this state's own copies, rebuild the scoped
+    agents from the working tree's prompts against them, and save the state at
+    `path`. Returns each local skill's digest.
+
+    `state` must already hold its own agents or none of them
+    (`scenario_state`, `branch_state`): an agent it inherited from
+    production would be updated in place, and the Slack bot with it.
+    """
+    import asyncio
+
+    from ..sync import ensure_agent, git_rev, plan, resolve_roster
+
     used = {name: upload_local_skill(name, source, state, client=client, path=path, log=log)
             for name, source in sorted((local_skills or {}).items())}
 
@@ -256,6 +274,35 @@ def sync_agent(skill_dir: Path, cfg: Config, state: State, *,
         state.agents[key] = ensure_agent(client, planned[key], roster, state, git_rev(), log)
     state.save(path)
     return used
+
+
+#: Where the end-to-end test keeps the agents and skill it builds from the
+#: working tree (#81), so each run updates its own objects rather than making
+#: new ones. Never production's: `branch_state` drops those.
+BRANCH_STATE = Path(".k8srca/e2e/state.json")
+
+
+def branch_state(state: State, environment_id: str, path: Path) -> State:
+    """Production's state with the agents this working tree builds (#81).
+
+    The end-to-end test asks the live cluster, so unlike a scenario it keeps
+    production's cluster-architecture skill. The coordinator and investigator
+    are its own, loaded from `path` when an earlier run made them: their
+    prompts are what a branch changes, and an agent inherited from production
+    would be updated in place by `rebuild_agents`. A local skill is put in by
+    `rebuild_agents` too, as its own skill object.
+
+    A stored agent whose id is one of production's is dropped too, whatever
+    file it came from: `rebuild_agents` would update it in place, before the
+    test could notice it was production's.
+    """
+    existing = State.load(path) if path.exists() else State()
+    prod_ids = {v.id for v in state.agents.values()}
+    agents = {k: v for k, v in state.agents.items() if k not in SCENARIO_SCOPED_AGENTS}
+    agents.update({k: v for k, v in existing.agents.items()
+                   if k in SCENARIO_SCOPED_AGENTS and v.id not in prod_ids})
+    return State(environment_id=environment_id, agents=agents, skills=dict(state.skills),
+                 config_rev=state.config_rev)
 
 
 @dataclass

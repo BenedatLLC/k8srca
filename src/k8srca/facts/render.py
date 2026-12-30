@@ -28,6 +28,28 @@ MARKER = re.compile(r"\[(F\d+(?:\s*,\s*F\d+)*)\]")
 #: as real ones (`[F17/F23]`), and dropping it deleted both.
 NEAR_MARKER = re.compile(r"\[F\d+(?![\d\w])[^\[\]\n]*\]")
 
+#: A list or range of markers the agent writes for several facts (design 016
+#: §3.2): `[F17/F23]`, `[F5-F14]`, `[F28–F34]`, `[F1,F7-F9]`. Only ids,
+#: separators and range dashes: a bracket with any other word in it is a claim,
+#: not a citation, and is never rewritten.
+_DASH = "-\u2010\u2011\u2012\u2013"  # a hyphen, a non-breaking one, a figure or an en dash
+_ITEM = rf"F\d+(?:\s*[{_DASH}]\s*F?\d+)?"
+ID_LIST = re.compile(rf"\[\s*({_ITEM}(?:\s*[,/]\s*{_ITEM})*)\s*\]")
+
+#: The most ids a range may name and still be read as a citation (design 016
+#: §3.2; plan 016, "Fixed before step 1"): the longest range read as a real
+#: citation in #57's pass of the saved answers, `[F5-F14]`. A longer one, such
+#: as `[F23-F74]`, names facts the agent did not all mean, and would print a
+#: note for each; it stays off-form and is flagged.
+RANGE_LIMIT = 10
+
+#: The line under the notes when a claim written inside brackets survives the
+#: revision turn (design 016 §3.2). No note is printed for the facts it names:
+#: the revised reply is not checked again, so a note beside it would present it
+#: as cited when nothing has compared it with them.
+NOT_CHECKED = ("*Not checked:* a claim above is written inside brackets, and no check has "
+               "compared it with the facts it names.")
+
 #: The answer's prose limit, Evidence block excluded (010 §5.1).
 MAX_WORDS = 300
 
@@ -67,6 +89,47 @@ def _source(f: Fact) -> str:
     return f.source.get("tool") or "tool result"
 
 
+def _ids(item: str) -> list[str] | None:
+    """The ids one list item names: `F7`, or a range `F5-F14` up to RANGE_LIMIT
+    ids; None for a range that is backwards or too long."""
+    m = re.fullmatch(rf"F(\d+)(?:\s*[{_DASH}]\s*F?(\d+))?", item.strip())
+    if m is None:
+        return None
+    if m.group(2) is None:
+        return [f"F{m.group(1)}"]
+    lo, hi = int(m.group(1)), int(m.group(2))
+    if hi <= lo or hi - lo + 1 > RANGE_LIMIT:
+        return None
+    return [f"F{n}" for n in range(lo, hi + 1)]
+
+
+def normalise(answer: str) -> str:
+    """Lists and short ranges of markers rewritten in the marker form, so the
+    checks and rendering read what the agent meant (design 016 §3.2):
+    `[F17/F23]` becomes `[F17, F23]`, `[F5-F7]` becomes `[F5, F6, F7]`. A range
+    past RANGE_LIMIT, and a bracket with words in it, are left as written."""
+
+    def one(m: re.Match) -> str:
+        if MARKER.fullmatch(m.group(0)):
+            return m.group(0)  # already in the marker form: left exactly as written
+        ids: list[str] = []
+        for item in re.split(r"\s*[,/]\s*", m.group(1).strip()):
+            named = _ids(item)
+            if named is None:
+                return m.group(0)
+            ids += [i for i in named if i not in ids]
+        return f"[{', '.join(ids)}]"
+
+    return ID_LIST.sub(one, answer)
+
+
+def bracket_claims(answer: str) -> list[str]:
+    """The brackets that start like a marker and hold words besides ids: a claim
+    written inside them (`[F21 shows its last restart was 12 days ago]`). A list
+    or range that `normalise` could not read is not one."""
+    return [b for b in malformed_markers(answer) if not ID_LIST.fullmatch(b)]
+
+
 def malformed_markers(answer: str) -> list[str]:
     """The brackets in `answer` that start like a marker but are not one."""
     out: list[str] = []
@@ -79,9 +142,13 @@ def malformed_markers(answer: str) -> list[str]:
 def render(answer: str, facts: list[Fact]) -> Rendered:
     """Number the markers in `answer` against `facts`, and append the notes.
 
-    A malformed marker is reported in `malformed` and left in the text as
-    written (NEAR_MARKER says why)."""
+    Lists and short ranges are read first (`normalise`). A malformed marker
+    is reported in `malformed` and left in the text as written (NEAR_MARKER
+    says why); when one holds a claim, a line under the notes says it was not
+    checked (NOT_CHECKED)."""
+    answer = normalise(answer)
     malformed = malformed_markers(answer)
+    unchecked = f"\n\n{NOT_CHECKED}" if bracket_claims(answer) else ""
     by_id = {f.id: f for f in facts}
     order: list[str] = []
     unresolved: list[str] = []
@@ -103,9 +170,10 @@ def render(answer: str, facts: list[Fact]) -> Rendered:
     prose = re.sub(r"([ \t]*)" + MARKER.pattern, number, answer).rstrip()
     cited = [by_id[fid] for fid in order]
     if not cited:
-        return Rendered(prose, prose, [], unresolved, malformed)
+        return Rendered(prose + unchecked, prose, [], unresolved, malformed)
     notes = "\n".join(f"[{n}] {f.statement} ({_source(f)})" for n, f in enumerate(cited, 1))
-    return Rendered(f"{prose}\n\n*Evidence*\n{notes}", prose, cited, unresolved, malformed)
+    return Rendered(f"{prose}\n\n*Evidence*\n{notes}{unchecked}", prose, cited, unresolved,
+                    malformed)
 
 
 def render_workspace(answer: str, workspace) -> str:
@@ -137,6 +205,7 @@ def uncited_numbers(answer: str, facts: list[Fact]) -> list[str]:
     limit to try, is advice and not a claim, so lines under a next-steps heading
     are not checked.
     """
+    answer = normalise(answer)
     cited = render(answer, facts).cited
     said = _SEPARATOR.sub("", " ".join(f"{f.statement} {f.scope}" for f in cited))
     out = []
