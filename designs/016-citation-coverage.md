@@ -13,7 +13,7 @@ built:
   - the time and arguments of a fact's first read (step 2)
   - the end-to-end test builds its agents from the working tree (#81)
 not_built:
-  - development.md's rules for a new fact, tool, knowledge-base entry or skill
+  - "dropped: development.md's rules for a new fact, tool, knowledge-base entry or skill (§7)"
   - "dropped: comparison facts across results (appendix, §3.1)"
   - "dropped: check for comparison and status words (appendix, §3.3; a leader-word check is #85)"
   - "dropped: prompt lines for listing pods in one call (appendix, §3.6)"
@@ -437,7 +437,7 @@ later dropped; they are kept as the reasons for what was proposed.
     ([§3.2](#32-reading-the-marker-forms-the-agent-writes)). A new skill that writes answers links to the k8s-rca skill's answer format rather
     than restating it ([writing.md](../docs/writing.md#one-home-for-each-fact)).
 
-  They were not written into development.md in this work, and are open in [§7](#7-open-questions). The review skills
+  They are not written into development.md (owner, 2026-12-29; [§7](#7-open-questions)). The review skills
   need no change: they check a change against development.md's criteria
   ([development.md](../docs/development.md#reviews-by-a-coding-agent)).
 - **Other work:** [#70](https://github.com/BenedatLLC/k8srca/issues/70), this design's issue, blocked [#19](https://github.com/BenedatLLC/k8srca/issues/19) ([design 011](011-decision-models.md)'s
@@ -476,8 +476,8 @@ evaluated before it merges (2026-12-27).
       answers are longer; they are flagged and sent back for a rewrite.
 - [x] An issue for the end-to-end test to build its agents from the working tree: [#81](https://github.com/BenedatLLC/k8srca/issues/81), built.
 - [x] Whether case 3 of [§1](#1-problem) needs its own design: it is the subject of [#87](https://github.com/BenedatLLC/k8srca/issues/87), opened 2026-12-28.
-- [ ] Whether development.md gains the rules of [§5](#5-what-it-changes) for adding to the agent, now that the
-      parts they were written for are mostly dropped. Owner.
+- [x] Whether development.md gains the rules of [§5](#5-what-it-changes) for adding to the agent. No (owner,
+      2026-12-29): most of the parts they were written for were dropped.
 
 ## Appendix: what was proposed and dropped
 
