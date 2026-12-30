@@ -67,10 +67,10 @@ These are the pieces it touches:
 ```mermaid
 flowchart TD
   Z["0. Fix the answer checks and the coordinator's<br/>inventory lookups (#49, #50, #57):<br/>done"]:::done
-  C["Citation coverage (design 016, #70):<br/>now, plan step 1 (#79)"]:::active
-  J["1. A first pass at decision models<br/>(design 011): on hold until #70 closes"]:::waiting
+  C["Citation coverage (design 016, #70):<br/>done in part"]:::done
+  J["1. A first pass at decision models<br/>(design 011): on hold; #70 has closed,<br/>resuming is the owner's decision"]:::waiting
   F["2. Fix three known agent bugs: all three fixed;<br/>three k8stools tools adopted (4.7.0),<br/>knowledge-base entries open (#26-#28)"]:::active
-  T["3. Write the comparison down, then tag one<br/>release holding the code and the document:<br/>waits on items 1 and 2, and #70"]:::waiting
+  T["3. Write the comparison down, then tag one<br/>release holding the code and the document:<br/>waits on items 1 and 2"]:::waiting
   S["4. SREGym comparison: that release with<br/>the decision model off, and on (design 014):<br/>on hold until the release is tagged"]:::waiting
   K["5. Is the knowledge base helping?<br/>(design 015, continued):<br/>on hold until the comparison"]:::waiting
   W["6. What changed near the alert<br/>(design 013): on hold"]:::waiting
@@ -87,34 +87,30 @@ flowchart TD
   classDef waiting fill:#f1f3f5,stroke:#868e96,color:#1b1b1b,stroke-dasharray: 5 5
 ```
 
-A blue box is under way, a dashed grey box is waiting, and a green box is done. Item 0 is done.
-Citation coverage is the work after it, unnumbered so the items' numbers stay the ones other
-documents cite.
+A blue box is under way, a dashed grey box is waiting, and a green box is done. Item 0 is done,
+and so is citation coverage, the work after it, unnumbered so the items' numbers stay the ones
+other documents cite.
 
 **Next to pick up, in order.**
-1. Design 016's work, [#78](https://github.com/BenedatLLC/k8srca/issues/78), as
-   [plan 016](../plans/016-citation-coverage.md) orders it: step 1, the offline count
-   ([#79](https://github.com/BenedatLLC/k8srca/issues/79)), first, and the end-to-end test change ([#81](https://github.com/BenedatLLC/k8srca/issues/81)) any time before step 3. It is
-   next because item 1 and item 3's tag wait on it, and it is the measured design (owner,
-   2026-12-27).
-2. Steps 1 to 3 of [plan 011](../plans/011-decision-models.md)
+1. Steps 1 to 3 of [plan 011](../plans/011-decision-models.md)
    ([#45](https://github.com/BenedatLLC/k8srca/issues/45), [#46](https://github.com/BenedatLLC/k8srca/issues/46) and [#20](https://github.com/BenedatLLC/k8srca/issues/20)), which are offline and independent
    of each other: where a run's dollars go, whether an answer written
    from collected facts alone is right, and whether a decision model reads logs better than
    code. They come first because everything after item 3 waits on design 011's work, they are
    cheap and need no cluster, and each can end a part of the design before it is built.
 
-### Citation coverage (design 016): now
+### Citation coverage (design 016): done in part
 
 How much of an answer its citations must cover, after item 0's three fixes each turned up the
-next way an answer could look cited without being so. Comparison facts across results, the marker
-forms the agent writes, a check for comparison and status words, and one pod listing over every
-namespace. Approved and the measured design; built and measured on one branch and merged as one
-pull request after its live steps. Tracked in [#70](https://github.com/BenedatLLC/k8srca/issues/70),
+next way an answer could look cited without being so. Merged in [#88](https://github.com/BenedatLLC/k8srca/pull/88) on 2026-12-29: the host
+reads the marker lists and ranges the agent writes, a claim written inside brackets is posted as
+unchecked, facts record their first read, and the end-to-end test builds its own agents. The
+comparison fact, the word check and the prompt lines were measured and dropped; claims no fact
+states are [#87](https://github.com/BenedatLLC/k8srca/issues/87), a leader-word check is [#85](https://github.com/BenedatLLC/k8srca/issues/85). Tracked in [#70](https://github.com/BenedatLLC/k8srca/issues/70),
 with the work in [#78](https://github.com/BenedatLLC/k8srca/issues/78); see [design 016](../designs/016-citation-coverage.md) and
 [its plan](../plans/016-citation-coverage.md).
 
-### 1. A first pass at decision models (design 011): on hold until #70 closes
+### 1. A first pass at decision models (design 011): on hold; #70 has closed, resuming is the owner's decision
 
 Code makes the first reads of an investigation in one step, and a small, cheap model reads the
 logs where a rule in code is not enough. The design answers two outside reviews
@@ -188,9 +184,9 @@ left out. The block is generated from GitHub by the `update-todo` skill
 ([development.md](development.md#keeping-todomd-current)); the issues are the source of truth.
 
 <!-- milestone-graph:start milestone="V1" -->
-<!-- Generated by .agents/skills/update-todo/todo_state.py on 2026-12-27. Do not edit by hand. -->
+<!-- Generated by .agents/skills/update-todo/todo_state.py on 2026-12-29. Do not edit by hand. -->
 
-39 issues: 11 done, 5 in progress, 10 ready, 13 blocked.
+39 issues: 18 done, 5 in progress, 7 ready, 9 blocked.
 
 ```mermaid
 flowchart TD
@@ -211,7 +207,7 @@ flowchart TD
   i73["#73 Record the rubric grader's<br/>digest in each saved run<br/>record<br/><i>ready</i>"]:::ready
   i74["#74 Adopt k8stools 4.8.0: pod<br/>phase, and failed pods in the…<br/><i>done · @jfischer</i>"]:::done
   subgraph g19["#19 and its sub-issues"]
-    i19["#19 A first pass at a collector<br/>for the first reads, with<br/>decision…<br/><i>blocked · @SkatingGoat</i>"]:::blocked
+    i19["#19 A first pass at a collector<br/>for the first reads, with<br/>decision…<br/><i>in progress · @SkatingGoat</i>"]:::active
     i20["#20 Measure offline whether a<br/>decision model reads container<br/>logs…<br/><i>in progress · @SkatingGoat</i>"]:::active
     i21["#21 Build the collector behind its<br/>settings, and check it live…<br/><i>blocked</i>"]:::blocked
     i43["#43 Review of Design 011 -<br/>Decision model<br/><i>in progress · @SkatingGoat</i>"]:::active
@@ -233,16 +229,16 @@ flowchart TD
     i38["#38 Knowledge-base changes kept on<br/>offline evidence have not<br/>been…<br/><i>blocked</i>"]:::blocked
   end
   subgraph g70["#70 and its sub-issues"]
-    i70["#70 Design 010: how much of an<br/>answer its citations must<br/>cover<br/><i>in progress · @jfischer</i>"]:::active
-    i78["#78 Build and measure design 016's<br/>citation-coverage changes<br/>before…<br/><i>ready</i>"]:::ready
+    i70["#70 Design 010: how much of an<br/>answer its citations must<br/>cover<br/><i>done · @jfischer</i>"]:::done
+    i78["#78 Build and measure design 016's<br/>citation-coverage changes<br/>before…<br/><i>done · @jfischer</i>"]:::done
   end
   subgraph g78["#78 and its sub-issues"]
-    i78["#78 Build and measure design 016's<br/>citation-coverage changes<br/>before…<br/><i>ready</i>"]:::ready
-    i79["#79 We don't know how often saved<br/>answers use unreadable markers<br/>or…<br/><i>ready</i>"]:::ready
-    i80["#80 Comparison facts, marker<br/>normalising and the word check<br/>need…<br/><i>blocked</i>"]:::blocked
-    i81["#81 The end-to-end test uses<br/>production's agents and<br/>skills, so it…<br/><i>ready</i>"]:::ready
-    i82["#82 We need to check on live runs<br/>that the pod listing is one<br/>call…<br/><i>blocked</i>"]:::blocked
-    i83["#83 We need to check on the<br/>scenario suite that design<br/>016's…<br/><i>blocked</i>"]:::blocked
+    i78["#78 Build and measure design 016's<br/>citation-coverage changes<br/>before…<br/><i>done · @jfischer</i>"]:::done
+    i79["#79 We don't know how often saved<br/>answers use unreadable markers<br/>or…<br/><i>done · @jfischer</i>"]:::done
+    i80["#80 Comparison facts, marker<br/>normalising and the word check<br/>need…<br/><i>done · @jfischer</i>"]:::done
+    i81["#81 The end-to-end test uses<br/>production's agents and<br/>skills, so it…<br/><i>done · @jfischer</i>"]:::done
+    i82["#82 We need to check on live runs<br/>that the pod listing is one<br/>call…<br/><i>done · @jfischer</i>"]:::done
+    i83["#83 We need to check on the<br/>scenario suite that design<br/>016's…<br/><i>done · @jfischer</i>"]:::done
   end
   i15 --> i21
   i15 --> i39
@@ -294,8 +290,7 @@ for the work left on our side once k8stools releases it
 
 | Ticket | What it is | When |
 | --- | --- | --- |
-| [#19](https://github.com/BenedatLLC/k8srca/issues/19) | A first pass at the collector and decision models (design 011); sub-issues [#45](https://github.com/BenedatLLC/k8srca/issues/45), [#46](https://github.com/BenedatLLC/k8srca/issues/46), [#20](https://github.com/BenedatLLC/k8srca/issues/20) and [#21](https://github.com/BenedatLLC/k8srca/issues/21), one per plan step | Item 1; on hold, blocked by [#70](https://github.com/BenedatLLC/k8srca/issues/70) |
-| [#70](https://github.com/BenedatLLC/k8srca/issues/70) | How much of an answer its citations must cover: [design 016](../designs/016-citation-coverage.md), approved and the measured design, with [its plan](../plans/016-citation-coverage.md). Follows item 0's three fixes ([#49](https://github.com/BenedatLLC/k8srca/issues/49), [#50](https://github.com/BenedatLLC/k8srca/issues/50), [#57](https://github.com/BenedatLLC/k8srca/issues/57)) in place of a fourth. The work is [#78](https://github.com/BenedatLLC/k8srca/issues/78), with a sub-issue per plan step ([#79](https://github.com/BenedatLLC/k8srca/issues/79), [#80](https://github.com/BenedatLLC/k8srca/issues/80), [#82](https://github.com/BenedatLLC/k8srca/issues/82), [#83](https://github.com/BenedatLLC/k8srca/issues/83)) and the end-to-end test change [#81](https://github.com/BenedatLLC/k8srca/issues/81) | Next (owner, 2026-12-27); blocks item 1 ([#19](https://github.com/BenedatLLC/k8srca/issues/19)) and item 3's tag ([#22](https://github.com/BenedatLLC/k8srca/issues/22)). Plan step 1 ([#79](https://github.com/BenedatLLC/k8srca/issues/79), offline) is next |
+| [#19](https://github.com/BenedatLLC/k8srca/issues/19) | A first pass at the collector and decision models (design 011); sub-issues [#45](https://github.com/BenedatLLC/k8srca/issues/45), [#46](https://github.com/BenedatLLC/k8srca/issues/46), [#20](https://github.com/BenedatLLC/k8srca/issues/20) and [#21](https://github.com/BenedatLLC/k8srca/issues/21), one per plan step | Item 1; on hold. Its blocker [#70](https://github.com/BenedatLLC/k8srca/issues/70) closed on 2026-12-29 |
 | [#51](https://github.com/BenedatLLC/k8srca/issues/51) | The scenario suite does not exercise what production does on follow-up turns, or any question that is not a diagnosis | A change to the instrument: between designs. It was to be planned with [#15](https://github.com/BenedatLLC/k8srca/issues/15), which is now fixed |
 | [#43](https://github.com/BenedatLLC/k8srca/issues/43), [#44](https://github.com/BenedatLLC/k8srca/issues/44) | Two outside reviews of design 011, which it answers point by point | Answered in design 011's appendix |
 | [#39](https://github.com/BenedatLLC/k8srca/issues/39) | The SREGym comparison's setup and reading rule must be written down before any run | Item 3, before [#22](https://github.com/BenedatLLC/k8srca/issues/22) |
@@ -310,6 +305,9 @@ for the work left on our side once k8stools releases it
 | [#10](https://github.com/BenedatLLC/k8srca/issues/10) | Why the agent misses evidence in the imported ITBench scenarios | Input to designs 013 and 015 |
 | [#6](https://github.com/BenedatLLC/k8srca/issues/6) | The answer reviewer's feedback is not something the agent can act on | Unscheduled; 011's reviewer work waits on it |
 | [#40](https://github.com/BenedatLLC/k8srca/issues/40) | The agent takes an old change as the start of a failure (design 013 step 2) | Item 6; blocked by [#25](https://github.com/BenedatLLC/k8srca/issues/25) |
+| [#87](https://github.com/BenedatLLC/k8srca/issues/87) | Answers drop evidence that no fact states: should raw tool results be citable? Found by design 016's measurements | Unscheduled; input to a design |
+| [#85](https://github.com/BenedatLLC/k8srca/issues/85) | A host check for leader words only ("the most", "the only"), measured on its own | Unscheduled |
+| [#86](https://github.com/BenedatLLC/k8srca/issues/86) | Investigate citing the architecture wiki as facts, with a freshness check, or another approach | Unscheduled |
 | [#84](https://github.com/BenedatLLC/k8srca/issues/84) | The update-todo script reports correct plan statuses as wrong and draws nested sub-issues twice | Unscheduled; tooling |
 | [#73](https://github.com/BenedatLLC/k8srca/issues/73) | Record the rubric grader's digest in each saved run record, so an archived run says which grader graded it | Before any large evaluation run (owner, 2026-12-13): blocks item 1's live check ([#21](https://github.com/BenedatLLC/k8srca/issues/21)) and the SREGym comparison ([#23](https://github.com/BenedatLLC/k8srca/issues/23)); a change to the instrument's records, not its grading |
 | [#66](https://github.com/BenedatLLC/k8srca/issues/66) | A security design: threat model, and whether 001 §8's controls still hold | A design of its own, after milestone V1 (owner, 2026-12-12) |
@@ -397,7 +395,7 @@ Each item is its own piece of work and has no ticket unless the table above name
 ## Rules that shape the order
 
 From [docs/process.md](process.md) and the designs:
-- only one design is measured at a time. Today that is [016](../designs/016-citation-coverage.md) (approved; nothing built, plan step 1 next); 011 is on hold until #70 closes; 014 is on hold until item 3, and
+- only one design is measured at a time. None is now: [016](../designs/016-citation-coverage.md) is done in part; 011 is on hold, and #70, which it waited on, has closed; 014 is on hold until item 3, and
   015's remaining steps wait on 014;
 - the grader and the scenarios' truth files do not change while a design is being measured;
 - a release being compared does not change during the comparison;

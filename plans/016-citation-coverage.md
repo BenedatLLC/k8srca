@@ -4,7 +4,7 @@ title: How much of an answer its citations must cover
 design: designs/016-citation-coverage.md
 owner: Jeff Fischer
 issue: 70             # the design's parent issue; each step is a sub-issue
-status: in progress
+status: done in part
 last_updated: 2026-12-29
 ---
 
