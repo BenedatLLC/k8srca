@@ -19,6 +19,8 @@ covers the rest of the workflow.
 
 ## Before a design: size the problem and the fix
 
+This section applies [constitution P11](constitution.md#p11-fix-the-class-of-failure-not-the-instance).
+
 A design starts from a problem that has been counted, not from one answer. When a problem was
 seen in one run, one answer or one end-to-end thread, it is first counted offline: across the
 [run archive](run-archive.md) and the scenario suite, how often does it occur, in which

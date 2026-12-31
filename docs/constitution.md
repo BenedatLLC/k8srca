@@ -231,3 +231,21 @@ put on hold, with a one-line reason and the step it stopped at
 
 - **Why:** designs left open accumulated while new ones started.
 - **Enforced by:** the design index.
+
+### P11. Fix the class of failure, not the instance
+
+A change to the agent is aimed at a class of failure, not at the one run, answer or scenario that
+revealed it. Before a design, the problem is counted offline across the run archive and the
+scenario suite, and the fix is checked for breadth: would it help on a failure nobody has
+recorded? A part that serves only the case that prompted it is named as such and needs its own
+count showing the case recurs. Code that interprets tool results in advance, such as a fact, a
+check or a ranking rule, is added where the count shows a common, well-understood case; the agent
+is an LLM so that it can handle failures nobody foresaw, and a change should leave it able to use
+what the tools return
+([process.md](process.md#before-a-design-size-the-problem-and-the-fix)).
+
+- **Why:** design 016 started from one end-to-end answer. Its comparison fact and prompt lines
+  served only that question, its count ran after approval and dropped its main check, and what
+  merged was small ([retro](journal/2026-12-30-016-retro.md)).
+- **Enforced by:** the design template's problem and approach sections, warning sign 3, and the
+  design review's "justification is enough" and "approach is broad enough" checks.
