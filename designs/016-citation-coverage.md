@@ -2,8 +2,8 @@
 id: "016"
 title: How much of an answer its citations must cover
 type: change
-status: in progress
-measured: true
+status: done in part
+measured: false
 owner: Jeff Fischer
 issue: 70
 plan: plans/016-citation-coverage.md
