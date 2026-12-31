@@ -115,6 +115,12 @@ starts.
 
 The reviewer checks:
 - **The problem is real and stated with evidence:** a measurement, an incident, a ticket.
+- **The justification is enough:** the problem is counted across the run archive and the
+  scenario suite, and its cost is stated, not shown by one answer or one thread
+  ([process.md](../docs/process.md#before-a-design-size-the-problem-and-the-fix)).
+- **The approach is broad enough:** it addresses the class of failure rather than the case that
+  prompted it, lets the agent use what the tools return rather than coding interpretations in
+  advance, and names what else it could disturb.
 - **The goal can be checked:** someone could tell whether it was met.
 - **It keeps the [constitution](../docs/constitution.md),** or proposes a change to it explicitly.
 - **It fits the other designs and the code:** it names what it replaces, and does not quietly

@@ -24,7 +24,10 @@ reading. Link the [glossary](../docs/glossary.md) for project terms.>
 ## 1. Problem
 
 What is wrong or missing, with the evidence: a measurement, a scenario, an incident, a ticket.
-Say how often it happens and what it costs.
+Say how often it happens and what it costs, counted across the run archive and the scenario
+suite, not shown by one answer or one thread
+([process.md](../docs/process.md#before-a-design-size-the-problem-and-the-fix)). Say where the
+problem was first seen, and how the count was made.
 
 ## 2. Goal
 
@@ -34,6 +37,12 @@ scope.
 ## 3. Approach
 
 How it works. Cover what is relevant:
+- which cases each part serves: the class of failure, not only the one that prompted it; a part
+  that serves only that one says so;
+- whether it codes in advance what the agent could work out from what the tools return, and
+  what that costs on failures nobody has recorded;
+- what else it could disturb (a prompt line aimed at one behaviour can change others), and how
+  the plan measures that;
 - components and data flow, with a diagram;
 - what the agent sees or does differently;
 - configuration, and its default;
