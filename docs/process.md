@@ -25,8 +25,11 @@ A design starts from a problem that has been counted, not from one answer. When 
 seen in one run, one answer or one end-to-end thread, it is first counted offline: across the
 [run archive](run-archive.md) and the scenario suite, how often does it occur, in which
 scenarios, and what does it cost (a diagnosis lost, checklist items missed, a reader misled)?
-That count goes in the design's problem section. If the problem is rare in diagnoses, it is an
-issue, not a design.
+That count goes in the design's problem section. If the count shows the problem is rare in
+diagnoses, a design aimed only at it is not warranted: it is fixed in an issue or left open. This
+does not override [when a design is needed](../designs/README.md#when-to-write-a-design): a change
+to the architecture, the constitution or the instrument still needs one, and the count tells the
+approver how much the problem weighs.
 
 The fix is then checked for breadth before it is designed in detail:
 - **It addresses the class of failure, not the instance.** Would it help on a failure nobody has

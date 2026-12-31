@@ -242,7 +242,9 @@ count showing the case recurs. Code that interprets tool results in advance, suc
 check or a ranking rule, is added where the count shows a common, well-understood case; the agent
 is an LLM so that it can handle failures nobody foresaw, and a change should leave it able to use
 what the tools return
-([process.md](process.md#before-a-design-size-the-problem-and-the-fix)).
+([process.md](process.md#before-a-design-size-the-problem-and-the-fix)). P11 does not change what
+counts as evidence in an answer: [A5](#a5-code-states-the-facts-the-model-judges) holds until a
+design changes it ([#87](https://github.com/BenedatLLC/k8srca/issues/87)).
 
 - **Why:** design 016 started from one end-to-end answer. Its comparison fact and prompt lines
   served only that question, its count ran after approval and dropped its main check, and what
