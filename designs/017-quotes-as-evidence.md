@@ -150,6 +150,12 @@ checkout cannot reach its broker: it connects to kafka:9999 [R12: "dial tcp kafk
 ```
 
 - **Form:** `[R<n>: "<quote>"]`, next to or instead of fact markers. One quote per marker.
+  The marker ends at the first `"]`; a `"` before that is part of the quote, written as it
+  appears in the result, with no escaping. So an access-log line quotes as it reads:
+  `[R12: "POST /api/checkout HTTP/1.1" 504 UT response_timeout"]`. Only a quote that itself
+  contains `"]` has to be cut shorter, and the word-for-word check applies either way. Of the 152
+  quotes the lookup would offer in [§1](#1-problem)'s simulation, 88 contain a `"` and none
+  contains `"]`.
 - **Check:** the quote, with runs of whitespace made single, appears in result n as the agent saw
   it: the text content, and the structured content as JSON. A quote that is not there, or names a
   result that does not exist, is a finding like a fact marker that names no fact.
@@ -316,15 +322,15 @@ The choices that were weighed:
   It gives up the mechanical guarantee 010 wanted. Not chosen.
 - **(d) Save the agent's own script output as numbered results,** so a count it computed can be
   quoted. It would show what the script printed, not that the script was right. Not in this design;
-  step 2's count of what remains says whether it is worth one.
+  step 3's count of what remains says whether it is worth one.
 - **(e) A derivation marker,** in which the agent writes the working it did, such as
   `~4MiB of headroom [= F6 − F14]` or `[= 10s + 3 × 10s]`, and the host evaluates it from the
   cited facts, quotes and stated numbers. It reaches arithmetic whose inputs are not in the
   sentence, which rule 3 cannot check without guessing. It is a third kind of marker for the agent
   to learn, and whether that helps or confuses the agent cannot be measured offline. **Piloted
-  before step 2's full run** ([§6](#6-how-we-will-know-it-worked)) as a check of use and form
-  only: built, and kept for step 2 if the agent writes it, and writes it well enough to check. A
-  pilot that small cannot show a side effect is absent, so side effects are measured in step 2,
+  before step 3's full run** ([§6](#6-how-we-will-know-it-worked)) as a check of use and form
+  only: built, and kept for step 3 if the agent writes it, and writes it well enough to check. A
+  pilot that small cannot show a side effect is absent, so side effects are measured in step 3,
   where the marker is the first thing taken out if they exceed their bounds.
 
 What the host cannot check, and where it goes:
@@ -492,19 +498,22 @@ In outline; the plan gives each step's five fields.
    with unit tests. Run the built code over the archive's flagged figures: it should find a source
    for the same 64% the simulation did ([§1](#1-problem)), within a few figures. A large gap means
    the built code differs from what this design was sized on, and stops the step until it is
-   explained. Before step 2, grade the first drafts of the 2026-12-29 baseline's 45 answers, as
-   the [retro](../docs/journal/2026-12-30-016-retro.md#the-revision-turn-measured-offline) did, so
-   the revision turn's losses on the baseline are known (about $3).
-   **Pilot of the derivation marker** ([§3.5](#35-figures-no-check-can-source), choice e): three
-   log-heavy scenarios (itbench-24, itbench-31, itbench-80), twice each with the marker's
-   instruction and twice without (about $3 to $5). A check of use and form, not of side effects:
-   at two runs per arm it cannot show that a side effect is absent. Counted: how often the agent
-   writes the marker where it states a worked-out figure, and how often the host can check what
-   it wrote. The marker stays for step 2 if it is used and checkable in most such answers;
-   otherwise it comes out before step 2. Fact recording and revision turns are counted here too,
-   and recorded, but judged in step 2; if step 2's side effects exceed their bounds, the marker is
-   the first thing taken out.
-2. **Live, the scenario suite at n=3** (about $17 of sessions and $3 of grading, plus about $3 to
+   explained.
+2. **Small paid checks, before the full run** (about $6 to $8 in all, with their own budget in
+   the plan):
+   - **The baseline's drafts graded:** the first drafts of the 2026-12-29 baseline's 45 answers,
+     graded as the [retro](../docs/journal/2026-12-30-016-retro.md#the-revision-turn-measured-offline) did, so the revision turn's losses on the baseline are known
+     (about $3).
+   - **Pilot of the derivation marker** ([§3.5](#35-figures-no-check-can-source), choice e): three
+     log-heavy scenarios (itbench-24, itbench-31, itbench-80), twice each with the marker's
+     instruction and twice without (about $3 to $5). A check of use and form, not of side
+     effects: at two runs per arm it cannot show that a side effect is absent. Counted: how often
+     the agent writes the marker where it states a worked-out figure, and how often the host can
+     check what it wrote. The marker stays for step 3 if it is used and checkable in most such
+     answers; otherwise it comes out before step 3. Fact recording and revision turns are counted
+     here too, and recorded, but judged in step 3; if step 3's side effects exceed their bounds,
+     the marker is the first thing taken out.
+3. **Live, the scenario suite at n=3** (about $17 of sessions and $3 of grading, plus about $3 to
    grade the new drafts), against the 2026-12-29 baseline:
    - **Target, what the reader gets:** the revision turn loses fewer cause items and diagnoses
      than on the baseline, measured by grading each first draft and its final answer; at most half
@@ -559,7 +568,7 @@ session that read the evidence before the design. The owner's answers (2027-01-0
 4. **The design leaves a large measured class for later.** Taken, in larger form than the review
    asked: the owner chose to check the common derivations in this design
    ([§3.3](#33-figures-read-whole-in-another-format-or-worked-out), [§3.5](#35-figures-no-check-can-source)).
-   What still has no source is counted in step 2.
+   What still has no source is counted in step 3.
 
 ### Changes since the review
 
@@ -576,7 +585,7 @@ Made after the answers above, on the owner's decisions of 2027-01-01. Each bears
    and spans did. Inferring arithmetic across the whole answer was tested and rejected: it
    matched 77 of the figures still without a source, and 39 using numbers from an unrelated
    answer. For arithmetic beyond the sentence, a derivation marker (`[= F6 − F14]`) is built but
-   kept only if a pilot before step 2 shows the agent uses it without 016's side effects
+   kept only if a pilot before step 3 shows the agent uses it without 016's side effects
    ([§3.3](#33-figures-read-whole-in-another-format-or-worked-out), [§3.5](#35-figures-no-check-can-source), [§6](#6-how-we-will-know-it-worked)).
 3. **Where the rest of the class goes** (point 4), commit `08ec557`. General knowledge (exit 137,
    the port range) goes to [#94](https://github.com/BenedatLLC/k8srca/issues/94), citing the knowledge base; reasoning that is not
@@ -593,4 +602,9 @@ Made after the answers above, on the owner's decisions of 2027-01-01. Each bears
    ([§3.2](#32-what-the-reader-sees-and-where-each-note-says-it-came-from), [§3.7](#37-how-it-keeps-the-constitution)).
    The same review's other changes: the quote-length figures above recomputed with the selector
    §3.4 specifies, the derivation-marker pilot narrowed to a check of use and form with side
-   effects judged in step 2 ([§3.5](#35-figures-no-check-can-source), [§6](#6-how-we-will-know-it-worked)), and three figures given a reproducible source.
+   effects judged in step 3 ([§3.5](#35-figures-no-check-can-source), [§6](#6-how-we-will-know-it-worked)), and three figures given a reproducible source.
+6. **After the [final design review](https://github.com/BenedatLLC/k8srca/pull/92#pullrequestreview-6586443578):** a quote marker ends at the first `"]`, so a
+   quote keeps its own double quotes with no escaping (88 of 152 offered quotes contain one; none
+   contains `"]`) ([§3.1](#31-a-quote-marker)); and the measurement's paid checks, grading the
+   baseline's drafts and the derivation-marker pilot, are their own step, so the live suite is now
+   step 3 ([§6](#6-how-we-will-know-it-worked)).
