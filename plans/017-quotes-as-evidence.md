@@ -3,7 +3,7 @@ id: "017"
 title: Quotes from tool results as evidence
 design: designs/017-quotes-as-evidence.md
 owner: Jeff Fischer
-issue: 87             # the design's parent issue; each step is a sub-issue
+issue: 87             # the design's parent issue; the implementation issue #95 and its step sub-issues sit under it
 status: not started
 last_updated: 2027-01-01
 ---
@@ -11,7 +11,7 @@ last_updated: 2027-01-01
 # Plan 017 — Quotes from tool results as evidence
 
 Design: [017 — Quotes from tool results as evidence](../designs/017-quotes-as-evidence.md).
-Issues: the design's issue is [#87](https://github.com/BenedatLLC/k8srca/issues/87).  The
+Issues: the design's issue is [#87](https://github.com/BenedatLLC/k8srca/issues/87). The
 implementation issue is [#95](https://github.com/BenedatLLC/k8srca/issues/95), a sub-issue of #87; each step is a sub-issue of [#95](https://github.com/BenedatLLC/k8srca/issues/95) and
 is blocked by the one before it: step 1 [#96](https://github.com/BenedatLLC/k8srca/issues/96), step 2 [#97](https://github.com/BenedatLLC/k8srca/issues/97), step 3 [#98](https://github.com/BenedatLLC/k8srca/issues/98).
 
