@@ -28,8 +28,8 @@ written by code for the results it knows how to read, or recorded by the agent w
 knowledge base's vocabulary. Everything else the agent reads, such as a port in a log line or the
 HTTP statuses in an access log, cannot be cited, and the host's check asks for it to be dropped.
 This design lets an answer cite a short quote from a numbered tool result, which the host checks
-word for word against that result, as it checks fact markers against the facts. Read design 010
-§5 first; the [016 retro](../docs/journal/2026-12-30-016-retro.md) says why this comes next.
+word for word against that result, as it checks fact markers against the facts. Read [design 010
+§5](010-facts-and-short-answers.md#5-the-answer) first; the [016 retro](../docs/journal/2026-12-30-016-retro.md) says why this comes next.
 
 ## Contents
 
@@ -47,7 +47,7 @@ When an answer states a figure that no cited fact states, the host's check flags
 revision turn asks the agent to "cite the fact that states each, or drop the figure". Where no fact
 states it, the only way to keep it is to record a fact of its own first. Mostly the agent drops it.
 
-**First seen** in plan 016's step 4 (itbench-24, where the cause `kafka:9999` was dropped and a
+**First seen** in [plan 016's step 4](../plans/016-citation-coverage.md#step-4--the-scenario-suite-at-n3-as-a-regression-guard) (itbench-24, where the cause `kafka:9999` was dropped and a
 diagnosis lost) and in the 2026-12-29 baseline (itbench-80, where the first diagnosis of the
 scenario's cause was lost on a dropped "504 after 15s"). Both are in
 [#87](https://github.com/BenedatLLC/k8srca/issues/87).
@@ -120,7 +120,7 @@ checkout cannot reach its broker: it connects to kafka:9999 [R12: "dial tcp kafk
   count toward the 300 words, as markers do not today.
 
 Which cases it serves: any result, of any tool, with no code written for it in advance. That is
-the class #87 names, not one scenario; the count puts it at 39% to about 60% of the dropped figures.
+the class [#87](https://github.com/BenedatLLC/k8srca/issues/87) names, not one scenario; the count puts it at 39% to about 60% of the dropped figures.
 
 ### 3.2 What the reader sees, and where each note says it came from
 
@@ -198,7 +198,7 @@ changes ([§3.2](#32-what-the-reader-sees-and-where-each-note-says-it-came-from)
 A figure the agent works out from what it read (a 7.5-minute window from two timestamps, 1433Mi
 written as 1.4Gi, a share of requests) is in no fact or result, so the figures check flags it. In
 the count these were about a quarter of the dropped figures, and none in the sample of 30 looked
-wrong. The check exists for them all the same: in design 010's measurements, 55% of the agent's
+wrong. The check exists for them all the same: in [design 010's measurements](010-facts-and-short-answers.md#1-why-what-the-measurements-showed), 55% of the agent's
 unsupported claims were counts and time spans derived by hand, and some were wrong. The choices:
 
 - **(a) Leave them flagged,** as today. The agent rewords ("about eight minutes") or drops the
@@ -210,11 +210,11 @@ unsupported claims were counts and time spans derived by hand, and some were wro
   suggests they cover most worked-out figures. But it is code written in advance, with its own
   rules about rounding and which inputs count.
 - **(c) Let a figure pass when its sentence cites evidence,** and leave whether it is right to the
-  light reviewer model, which is built but off (010 §6). The most flexible; it gives up the
+  light reviewer model, which is built but off ([010 §6](010-facts-and-short-answers.md#6-the-knowledge-base-and-the-light-reviewer)). The most flexible; it gives up the
   mechanical guarantee 010 wanted.
 
 **Decision (owner, 2027-01-01):** start with (a). Build the rest of 017, measure it, and count and
-sample the worked-out figures that remain flagged in step 2; then decide whether (b) is worth a
+sample the worked-out figures that remain flagged in step 2 ([§6](#6-how-we-will-know-it-worked)); then decide whether (b) is worth a
 design of its own.
 
 ### 3.5 What the agent is told
@@ -226,14 +226,14 @@ design of its own.
   it is asked to give the result number with each quote, so the coordinator can cite it.
 
 That is two short passages and one sentence. 016 showed that lines about how to cite can change
-how the agent collects evidence: its two citation paragraphs cut the sessions that recorded a fact
+how the agent collects evidence: in [plan 016's step 4](../plans/016-citation-coverage.md#step-4--the-scenario-suite-at-n3-as-a-regression-guard), its two citation paragraphs cut the sessions that recorded a fact
 of their own from 8 of 9 to 3 of 9. Quotes could do the same, since a quote is easier than
 recording a fact, and the knowledge base's ranking (`kb_query.py open`) reads facts, not quotes.
 The plan measures that ([§6](#6-how-we-will-know-it-worked)).
 
 ### 3.6 How it keeps the constitution
 
-- **A5** says code states the facts and the model judges, enforced by "every figure in the prose
+- **[A5](../docs/constitution.md#a5-code-states-the-facts-the-model-judges)** says code states the facts and the model judges, enforced by "every figure in the prose
   appears in a cited fact". A quote is not a fact: code does not interpret it, it only checks that
   the text is in the result. A5 is amended to say an answer may also cite a quote from a tool
   result, checked word for word, and that interpretations of text (what a log means) are still
@@ -264,33 +264,40 @@ sequenceDiagram
 
 ## 4. Alternatives considered
 
-- **Accept a figure found in any result the session read, with no quote** (#87's option 2). No
-  prompt change at all. Not chosen: the reader sees no source, and a figure can appear in a result
-  with another meaning (22% of dropped figures are one or two digits). §3.2 keeps its useful part:
-  the host looks the figure up, and asks for a quote.
-- **Free-form facts of the agent's own** (option 3), with the knowledge-base key optional. Keeps one
-  kind of evidence, but it is a separate step before the answer, and how often the agent takes it
-  has proved fragile (016's step 4). A quote is written where the claim is.
-- **More code facts** (option 4). Still worth doing for common, well-understood cases, but each
-  covers one kind of result, and the long tail is never covered
-  ([P11](../docs/constitution.md#p11-fix-the-class-of-failure-not-the-instance)).
-- **Notes the agent writes as footnote definitions,** `[R12]` in the prose and `[R12]: "..."` at
-  the end. Checking would be no harder: the host would parse the definitions and run the same
-  test, and the reader sees the same Evidence block. Not chosen: a marker and its definition can
-  come apart, which adds two findings (a marker with no definition, a definition no marker uses),
-  and asking for a block of notes at the end cuts across the skill's rule to write no Evidence or
-  Sources section, which exists because the agent used to write its own. Written in the marker, the
-  quote sits next to the claim it backs.
-- **Drop the figures check.** Loses design 010's guard against counts and time spans derived by
-  hand, which were 55% of the unsupported claims behind it.
+[#87](https://github.com/BenedatLLC/k8srca/issues/87) listed four options under "Options to compare". Its option 1, a quote from a tool
+result, is this design's approach ([§3.1](#31-a-quote-marker)). The alternatives below are its
+other three options, then two that came up while writing this design.
+
+1. **Accept a figure found in any result the session read, with no quote**
+   ([#87](https://github.com/BenedatLLC/k8srca/issues/87)'s option 2). No prompt change at all. Not chosen: the reader sees no source, and
+   a figure can appear in a result with another meaning (22% of dropped figures are one or two
+   digits). [§3.3](#33-revision-findings-that-say-where-the-figure-is) keeps its useful part: the
+   host looks the figure up, and asks for a quote.
+2. **Free-form facts of the agent's own** ([#87](https://github.com/BenedatLLC/k8srca/issues/87)'s option 3), with the knowledge-base key
+   optional. Keeps one kind of evidence, but it is a separate step before the answer, and how often
+   the agent takes it has proved fragile ([plan 016's step 4](../plans/016-citation-coverage.md#step-4--the-scenario-suite-at-n3-as-a-regression-guard)). A quote is written where
+   the claim is.
+3. **More code facts** ([#87](https://github.com/BenedatLLC/k8srca/issues/87)'s option 4). Still worth doing for common, well-understood
+   cases, but each covers one kind of result, and the long tail is never covered
+   ([P11](../docs/constitution.md#p11-fix-the-class-of-failure-not-the-instance)).
+4. **Notes the agent writes as footnote definitions,** `[R12]` in the prose and `[R12]: "..."` at
+   the end. Checking would be no harder: the host would parse the definitions and run the same
+   test, and the reader sees the same Evidence block. Not chosen: a marker and its definition can
+   come apart, which adds two findings (a marker with no definition, a definition no marker uses),
+   and asking for a block of notes at the end cuts across the skill's rule to write no Evidence or
+   Sources section, which exists because the agent used to write its own. Written in the marker,
+   the quote sits next to the claim it backs.
+5. **Drop the figures check.** Loses design 010's guard against counts and time spans derived by
+   hand, which were 55% of the unsupported claims behind it
+   ([010 §1](010-facts-and-short-answers.md#1-why-what-the-measurements-showed)).
 
 ## 5. What it changes
 
-- **Design 010 §5.2:** the host checks gain the quote check, the figures check reads cited
-  quotes, and each note ends with the source described in §3.2 instead of a tool name or "result
-  n". **Design 001 §7.2** and the **glossary** ("Fact marker", and a new "Quote marker") to
+- **[Design 010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks):** the host checks gain the quote check, the figures check reads cited
+  quotes, and each note ends with the source described in [§3.2](#32-what-the-reader-sees-and-where-each-note-says-it-came-from) instead of a tool name or "result
+  n". **[Design 001 §7.2](001-architecture.md#72-a-turn)** and the **[glossary](../docs/glossary.md)** ("Fact marker", and a new "Quote marker") to
   match.
-- **Constitution A5:** amended as in [§3.6](#36-how-it-keeps-the-constitution).
+- **Constitution [A5](../docs/constitution.md#a5-code-states-the-facts-the-model-judges):** amended as in [§3.6](#36-how-it-keeps-the-constitution).
 - **The measuring instrument:** unchanged. The checklist grader reads the rendered answer, in which
   quotes appear as notes, as fact notes do; its separate list of cited facts is left as it is.
 - **Upstream:** nothing.
@@ -312,14 +319,14 @@ In outline; the plan gives each step's five fields.
      and label a sample, to decide on choice (b) in [§3.4](#34-figures-the-agent-works-out).
    - **Side effects:** sessions that record a fact of their own (19 of 45 in the baseline), answer
      length, tool calls and cost per session stay within the baseline's spread.
-   - **Stop:** a side effect outside its bound, as in 016's step 4, stops the step for the owner's
+   - **Stop:** a side effect outside its bound, as in [plan 016's step 4](../plans/016-citation-coverage.md#step-4--the-scenario-suite-at-n3-as-a-regression-guard), stops the step for the owner's
      decision before anything else changes.
 
 ## 7. Open questions
 
-- [ ] **A5's amendment:** its wording, and the second developer's agreement. Owner and the
+- [ ] **[A5](../docs/constitution.md#a5-code-states-the-facts-the-model-judges)'s amendment:** its wording, and the second developer's agreement. Owner and the
   second developer.
-- [ ] **The quote limits** (4 to 160 characters): fixed in the plan before step 1. Owner.
+- [ ] **The quote limits** (4 to 160 characters): fixed in the plan before step 1 ([§6](#6-how-we-will-know-it-worked)). Owner.
 - [x] **Figures the agent works out:** start with choice (a), leaving them flagged; decide on (b)
   after step 2 (owner, 2027-01-01; [§3.4](#34-figures-the-agent-works-out)).
 - [ ] **Follow-up turns:** the orchestrator checks every turn's answer; a quote on a follow-up names
