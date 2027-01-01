@@ -2,7 +2,7 @@
 id: "017"
 title: Quotes from tool results as evidence
 type: change
-status: draft
+status: approved
 measured: false
 owner: Jeff Fischer
 issue: 87
