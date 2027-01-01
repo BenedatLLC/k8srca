@@ -11,12 +11,13 @@ built: []
 not_built:
   - quote markers, checked against the result they name
   - revision findings that point at the fact or result stating a figure
+  - each note's source described in words a reader can check, for facts and quotes
   - the skill's and the investigator's lines on quoting
   - constitution A5 amended to count a checked quote as evidence
 waits_on: []
 replaces: []
 related: ["001", "010", "016"]
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 ---
 
 # 017 — Quotes from tool results as evidence
@@ -79,7 +80,9 @@ cause items ([retro](../docs/journal/2026-12-30-016-retro.md#the-revision-turn-m
 
 - An answer can cite what a tool returned, as a short quote from a numbered result, and the host
   checks the quote as mechanically as it checks a fact marker.
-- The reader sees each quote, with the result and tool it came from, in the Evidence block.
+- The reader sees each quote in the Evidence block, and every note, for a quote or a fact, ends
+  with a source they can check themselves: the object read, what was read and when, never the
+  agent's own result number.
 - A figure that a cited fact or a cited quote states passes the figures check.
 - The revision turn stops asking for correct figures to be dropped when the fact or result that
   states them is in the session: it names them.
@@ -88,7 +91,8 @@ cause items ([retro](../docs/journal/2026-12-30-016-retro.md#the-revision-turn-m
 
 **Out of scope:**
 - figures the agent works out (ages, conversions, durations, percentages): a quarter of the
-  dropped figures. They stay flagged ([§7](#7-open-questions), question 3);
+  dropped figures. They stay flagged for now
+  ([§3.4](#34-figures-the-agent-works-out));
 - claims with no figure in them ([#85](https://github.com/BenedatLLC/k8srca/issues/85) covers
   leader words);
 - the architecture wiki as evidence ([#86](https://github.com/BenedatLLC/k8srca/issues/86)).
@@ -112,15 +116,70 @@ checkout cannot reach its broker: it connects to kafka:9999 [R12: "dial tcp kafk
 - **Length:** at least 4 and at most 160 characters, so a quote is a line or part of one, not a
   page, and not a bare figure that could match anywhere. The limits are fixed in the plan before
   the first measurement.
-- **Rendering:** the marker becomes a numbered note like a fact's; the note prints the quote and
-  its source: `[3] "dial tcp kafka:9999: connect: connection refused" (result 12,
-  get_logs_for_pod)`. The quote does not count toward the 300 words, as markers do not today.
-- **Figures check:** a figure passes if a cited fact or a cited quote states it.
+- **Figures check:** a figure passes if a cited fact or a cited quote states it. The quote does not
+  count toward the 300 words, as markers do not today.
 
 Which cases it serves: any result, of any tool, with no code written for it in advance. That is
 the class #87 names, not one scenario; the count puts it at 39% to about 60% of the dropped figures.
 
-### 3.2 Revision findings that say where the figure is
+### 3.2 What the reader sees, and where each note says it came from
+
+**The host** is the k8srca process between the agent and the person: the orchestrator (the Slack
+bot, `k8srca slack run`) in production, the scenario runner in tests. The agent never posts; the
+host reads the session's workspace on the same machine (`facts.jsonl` and the saved results),
+runs the checks and the revision turn, renders the answer and posts it
+([design 010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks)).
+
+**What the agent sees.** Each tool result arrives with its number and the facts code read from it
+above it:
+
+```
+result 12
+facts (cite as [F<n>]):
+[F14] checkout: 0 of 1 pods ready
+
+<the result: here, the last 100 lines of checkout's log>
+```
+
+**What the agent writes.** Markers in its prose; it writes no notes, and no Evidence or Sources
+section (the skill says so today, and 017 keeps it):
+
+```
+**Most likely (very likely):** checkout's new config points it at the wrong Kafka port, so every order fails [F3][R12: "dial tcp kafka:9999: connect: connection refused"].
+```
+
+**What the host posts** (illustrative). Each marker becomes a number in order of first use, and the notes go in
+an Evidence block at the bottom of the same message. A fact's note is its statement, from
+`facts.jsonl`; a quote's note is the quote. Each note ends with where it came from:
+
+> **Most likely (very likely):** checkout's new config points it at the wrong Kafka port, so every
+> order fails [1][2].
+>
+> *Evidence*
+> [1] checkout: pod template changed 14m ago, revision 2 (workload report for default/checkout, read 16:50 UTC)
+> [2] "dial tcp kafka:9999: connect: connection refused" (logs of default/checkout-546dd7dbd9-6vbdp, container checkout, last 100 lines, read 16:50 UTC)
+
+**The source in words a reader can check.** Today a fact's note ends with the tool's name
+(`get_workload_report`), and a fact the agent recorded ends with "the agent's reading of result
+6". Neither lets a reader go and look: "result 6" is the agent's own numbering, and a tool name
+does not say what it was asked. 017 replaces both with the object read, what was read, and when,
+so a reader can read the same thing again with their own tools:
+- **Where it comes from:** the saved result holds the tool, its arguments and the time of the call
+  (`evidence/<session>/<n>-<tool>.json`), and since 016 a fact records the call it was first read
+  from. The host builds the description from those; the agent writes none of it.
+- **The common tools get a description written for each:** logs (namespace/pod, container, lines
+  or window), a log pattern summary, a workload report, events (namespace, object), namespace
+  health, pod and node summaries, and a Prometheus query (the query itself, and its range). In 40
+  archived sessions these were 275 of 350 calls.
+- **Any other tool** gets a generic description: its name with its arguments, such as
+  `get_service_summaries(namespace=default)`. Nothing is left as a bare number, and a new tool
+  needs no code to be described, only to be described well.
+- **The time** is in UTC, to the minute, so a reader comparing with a later read knows what may
+  have changed since.
+- **A fact the agent recorded** reads "the agent's reading of" followed by the same description
+  of the result it read.
+
+### 3.3 Revision findings that say where the figure is
 
 When a figure is flagged, the host looks for it before writing the finding, and names what it
 finds:
@@ -131,9 +190,34 @@ finds:
 
 A figure of one or two digits is looked up in facts only: in results it matches too much to point
 at. This part changes only the text of a finding the agent already receives; it serves every
-scenario.
+scenario. The findings go to the agent, so they keep its numbering; only what the reader sees
+changes ([§3.2](#32-what-the-reader-sees-and-where-each-note-says-it-came-from)).
 
-### 3.3 What the agent is told
+### 3.4 Figures the agent works out
+
+A figure the agent works out from what it read (a 7.5-minute window from two timestamps, 1433Mi
+written as 1.4Gi, a share of requests) is in no fact or result, so the figures check flags it. In
+the count these were about a quarter of the dropped figures, and none in the sample of 30 looked
+wrong. The check exists for them all the same: in design 010's measurements, 55% of the agent's
+unsupported claims were counts and time spans derived by hand, and some were wrong. The choices:
+
+- **(a) Leave them flagged,** as today. The agent rewords ("about eight minutes") or drops the
+  figure. No new code; worked-out figures keep getting lost.
+- **(b) Check common kinds of derivation in code,** when the sentence cites its inputs: a duration
+  between two cited timestamps, a unit conversion, a ratio or share of cited counts. These are
+  generic arithmetic, not any scenario's, so they fit
+  [P11](../docs/constitution.md#p11-fix-the-class-of-failure-not-the-instance), and the sample
+  suggests they cover most worked-out figures. But it is code written in advance, with its own
+  rules about rounding and which inputs count.
+- **(c) Let a figure pass when its sentence cites evidence,** and leave whether it is right to the
+  light reviewer model, which is built but off (010 §6). The most flexible; it gives up the
+  mechanical guarantee 010 wanted.
+
+**Decision (owner, 2027-01-01):** start with (a). Build the rest of 017, measure it, and count and
+sample the worked-out figures that remain flagged in step 2; then decide whether (b) is worth a
+design of its own.
+
+### 3.5 What the agent is told
 
 - **The skill** (`skills/k8s-rca/SKILL.md`), in the Facts section: a result can be quoted, with
   the form and one example. In the answer section, "a figure in the prose must be in a fact it
@@ -147,7 +231,7 @@ of their own from 8 of 9 to 3 of 9. Quotes could do the same, since a quote is e
 recording a fact, and the knowledge base's ranking (`kb_query.py open`) reads facts, not quotes.
 The plan measures that ([§6](#6-how-we-will-know-it-worked)).
 
-### 3.4 How it keeps the constitution
+### 3.6 How it keeps the constitution
 
 - **A5** says code states the facts and the model judges, enforced by "every figure in the prose
   appears in a cited fact". A quote is not a fact: code does not interpret it, it only checks that
@@ -160,7 +244,7 @@ The plan measures that ([§6](#6-how-we-will-know-it-worked)).
   received, after the MCP server's redaction; the note posts to the same thread as today's answer.
 - **Tests:** hermetic, on synthetic results and facts, as render's tests are today.
 
-### 3.5 Data flow
+### 3.7 Data flow
 
 ```mermaid
 sequenceDiagram
@@ -169,7 +253,7 @@ sequenceDiagram
     participant W as Workspace (facts.jsonl, evidence/)
     A-->>O: answer with [F7] and [R12: "..."]
     O->>W: read facts and the results named
-    O->>O: markers resolve; each quote is in its result;<br/>every figure in a cited fact or quote
+    O->>O: markers resolve, each quote is in its result,<br/>every figure is in a cited fact or quote
     alt a finding
         O->>W: look up each flagged figure in facts and results
         O->>A: one revision turn, naming where each figure is
@@ -190,15 +274,23 @@ sequenceDiagram
 - **More code facts** (option 4). Still worth doing for common, well-understood cases, but each
   covers one kind of result, and the long tail is never covered
   ([P11](../docs/constitution.md#p11-fix-the-class-of-failure-not-the-instance)).
+- **Notes the agent writes as footnote definitions,** `[R12]` in the prose and `[R12]: "..."` at
+  the end. Checking would be no harder: the host would parse the definitions and run the same
+  test, and the reader sees the same Evidence block. Not chosen: a marker and its definition can
+  come apart, which adds two findings (a marker with no definition, a definition no marker uses),
+  and asking for a block of notes at the end cuts across the skill's rule to write no Evidence or
+  Sources section, which exists because the agent used to write its own. Written in the marker, the
+  quote sits next to the claim it backs.
 - **Drop the figures check.** Loses design 010's guard against counts and time spans derived by
   hand, which were 55% of the unsupported claims behind it.
 
 ## 5. What it changes
 
-- **Design 010 §5.2:** the host checks gain the quote check, and the figures check reads cited
-  quotes. **Design 001 §7.2** and the **glossary** ("Fact marker", and a new "Quote marker") to
+- **Design 010 §5.2:** the host checks gain the quote check, the figures check reads cited
+  quotes, and each note ends with the source described in §3.2 instead of a tool name or "result
+  n". **Design 001 §7.2** and the **glossary** ("Fact marker", and a new "Quote marker") to
   match.
-- **Constitution A5:** amended as in [§3.4](#34-how-it-keeps-the-constitution).
+- **Constitution A5:** amended as in [§3.6](#36-how-it-keeps-the-constitution).
 - **The measuring instrument:** unchanged. The checklist grader reads the rendered answer, in which
   quotes appear as notes, as fact notes do; its separate list of cited facts is left as it is.
 - **Upstream:** nothing.
@@ -216,6 +308,8 @@ In outline; the plan gives each step's five fields.
    - **Target:** the share of flagged figures dropped falls from 84% in the baseline to at most
      half that; no diagnosis is lost to a dropped figure that a result states.
    - **Guard:** no scenario regresses under the usual rule.
+   - **Worked-out figures:** count the flagged figures that remain and are in no fact or result,
+     and label a sample, to decide on choice (b) in [§3.4](#34-figures-the-agent-works-out).
    - **Side effects:** sessions that record a fact of their own (19 of 45 in the baseline), answer
      length, tool calls and cost per session stay within the baseline's spread.
    - **Stop:** a side effect outside its bound, as in 016's step 4, stops the step for the owner's
@@ -226,9 +320,8 @@ In outline; the plan gives each step's five fields.
 - [ ] **A5's amendment:** its wording, and the second developer's agreement. Owner and the
   second developer.
 - [ ] **The quote limits** (4 to 160 characters): fixed in the plan before step 1. Owner.
-- [ ] **Figures the agent works out:** a quarter of dropped figures. Leave them flagged, or accept
-  a figure worked out from cited facts when the answer says how? Not in this design; decided after
-  step 2 shows what is left. Owner.
+- [x] **Figures the agent works out:** start with choice (a), leaving them flagged; decide on (b)
+  after step 2 (owner, 2027-01-01; [§3.4](#34-figures-the-agent-works-out)).
 - [ ] **Follow-up turns:** the orchestrator checks every turn's answer; a quote on a follow-up names
   a result from an earlier turn. Results are numbered across turns, so it should work as facts do;
   the plan's e2e check confirms it. Author.
