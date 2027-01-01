@@ -10,7 +10,8 @@ plan: plans/017-quotes-as-evidence.md
 built: []
 not_built:
   - quote markers, checked against the result they name
-  - the figures check reading times whole, values in other formats, and worked-out shares and spans
+  - the figures check reading times whole, values in other formats, and figures worked out in their sentence
+  - a derivation marker, piloted before it is kept
   - revision findings that point at the fact or result stating a figure
   - each note's source described in words a reader can check, for facts and quotes
   - the skill's and the investigator's lines on quoting
@@ -82,7 +83,7 @@ check.
 **The lookup, tested before review.** The checks and revision findings of
 [§3.3](#33-figures-read-whole-in-another-format-or-worked-out) and
 [§3.4](#34-revision-findings-that-say-where-the-figure-is) were simulated over the same 564
-figures, as the host would run them. They would name a source for **360 (64%)**:
+figures, as the host would run them. They would name a source for **363 (64%)**:
 
 | What the host would do | Figures | Share |
 | --- | --- | --- |
@@ -90,8 +91,8 @@ figures, as the host would run them. They would name a source for **360 (64%)**:
 | Offer a quote from a result | 152 | 27% |
 | Find the whole timestamp, date or duration it is a piece of, in a fact or result | 50 | 9% |
 | Find the same value in another unit or format (`10m53s` as "~11 minutes", `1503238553600m` as "1.4Gi") | 61 | 11% |
-| Find it worked out from two sourced figures in its own sentence (513 of 517 as 99.2%) | 9 | 2% |
-| Nothing: today's finding | 204 | 36% |
+| Find it worked out from two sourced figures in its own sentence (513 of 517 as 99.2%) | 12 | 2% |
+| Nothing: today's finding | 201 | 36% |
 
 On the 2026-12-29 baseline alone, 42 of its 68 dropped figures have a source; if the agent kept
 all of them, 32% of flagged figures would still be dropped, against 84% today.
@@ -130,7 +131,9 @@ cause items ([retro](../docs/journal/2026-12-30-016-retro.md#the-revision-turn-m
   ([§3.5](#35-figures-no-check-can-source));
 - claims with no figure in them ([#85](https://github.com/BenedatLLC/k8srca/issues/85) covers
   leader words);
-- the architecture wiki as evidence ([#86](https://github.com/BenedatLLC/k8srca/issues/86)).
+- the architecture wiki as evidence ([#86](https://github.com/BenedatLLC/k8srca/issues/86)), and the knowledge base as
+  evidence ([#94](https://github.com/BenedatLLC/k8srca/issues/94));
+- judging reasoning that is not arithmetic, which needs a decision model ([design 011](011-decision-models.md)).
 
 ## 3. Approach
 
@@ -244,9 +247,14 @@ The check gains three rules, each general to every tool:
    milliseconds. A figure with a unit passes when it equals one of them, rounded to the figure's
    own precision; with a word such as "about" or "~" before it, within 5%; with "+" after it
    ("7900+"), when the value is at least the figure.
-3. **A share, ratio or span worked out in its own sentence passes,** when its inputs are in the
-   sentence and pass themselves: "513 of 517 (99.2%)", "from 23:12:52 to 23:20:25, about 7.5
-   minutes". The host recomputes it, rounded to the figure's precision.
+3. **A figure worked out in its own sentence passes,** when its inputs are in the sentence and
+   pass themselves: a share or ratio ("513 of 517 (99.2%)"), a span between two times ("from
+   23:12:52 to 23:20:25, about 7.5 minutes"), or a sum, difference or product ("a 20Mi limit with
+   GOMEMLIMIT at 16MiB leaves ~4MiB"). The host recomputes it, rounded to the figure's precision.
+   It stays within the sentence on purpose: searched across the whole answer, pairs of sourced
+   numbers "explained" 77 of the 204 figures still without a source, but also 39 of them using
+   numbers from an unrelated answer, so about half such matches would be chance. Within the
+   sentence the same search found 10, against 1 by chance.
 
 Rules 1 and 2 read the tools' standard formats; rule 3 is arithmetic. None interprets what a
 result means, so they fit [P11](../docs/constitution.md#p11-fix-the-class-of-failure-not-the-instance).
@@ -293,6 +301,23 @@ The choices that were weighed:
 - **(d) Save the agent's own script output as numbered results,** so a count it computed can be
   quoted. It would show what the script printed, not that the script was right. Not in this design;
   step 2's count of what remains says whether it is worth one.
+- **(e) A derivation marker,** in which the agent writes the working it did, such as
+  `~4MiB of headroom [= F6 − F14]` or `[= 10s + 3 × 10s]`, and the host evaluates it from the
+  cited facts, quotes and stated numbers. It reaches arithmetic whose inputs are not in the
+  sentence, which rule 3 cannot check without guessing. It is a third kind of marker for the agent
+  to learn, and whether that helps or confuses the agent cannot be measured offline. **Piloted
+  before step 2's full run** ([§6](#6-how-we-will-know-it-worked)): built, but kept only if the
+  pilot shows the agent uses it without the side effects 016's citation lines had.
+
+What the host cannot check, and where it goes:
+- **General knowledge** (exit 137, the port range 0–65535, the CFS period): 6 of 40 in a
+  hand-labelled sample of the figures still without a source. Whether an answer may cite the
+  knowledge base for it is [#94](https://github.com/BenedatLLC/k8srca/issues/94), the analogue of [#86](https://github.com/BenedatLLC/k8srca/issues/86) for the
+  architecture wiki.
+- **Reasoning that is not arithmetic** ("essentially 100% of checkout attempts", "so it is not a
+  node-wide event"): 4 of the 40. Judging it needs a model, not a rule; reading text where code
+  cannot is what decision models are for ([design 011](011-decision-models.md), on hold). Until then such a
+  figure is reworded or dropped, as today.
 
 **Decision (owner, 2027-01-01):** build (b) in this design, not after it: the count shows it
 raises the figures with a source from 45% to 64%, and a second design, review and evaluation for
@@ -301,6 +326,8 @@ with (a).
 
 ### 3.6 What the agent is told
 
+- **The derivation marker,** only if the pilot keeps it: one sentence and one example in the
+  answer section.
 - **The skill** (`skills/k8s-rca/SKILL.md`), in the Facts section: a result can be quoted, with
   the form and one example. In the answer section, "a figure in the prose must be in a fact it
   cites" becomes "in a fact or a quote it cites, or worked out in the same sentence from figures
@@ -425,6 +452,13 @@ In outline; the plan gives each step's five fields.
    explained. Before step 2, grade the first drafts of the 2026-12-29 baseline's 45 answers, as
    the [retro](../docs/journal/2026-12-30-016-retro.md#the-revision-turn-measured-offline) did, so
    the revision turn's losses on the baseline are known (about $3).
+   **Pilot of the derivation marker** ([§3.5](#35-figures-no-check-can-source), choice e): three
+   log-heavy scenarios (itbench-24, itbench-31, itbench-80), twice each with the marker's
+   instruction and twice without (about $3 to $5). Counted: how often the agent writes the marker,
+   how often malformed, how often the revision turn runs, and how many sessions record a fact of
+   their own. The marker stays for step 2 only if it is used and checked in most answers where
+   the agent states a worked-out figure, and fact recording and revision turns are no worse than
+   without it; otherwise it comes out before step 2.
 2. **Live, the scenario suite at n=3** (about $17 of sessions and $3 of grading, plus about $3 to
    grade the new drafts), against the 2026-12-29 baseline:
    - **Target, what the reader gets:** the revision turn loses fewer cause items and diagnoses
