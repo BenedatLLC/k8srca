@@ -45,6 +45,7 @@ word for word against that result, as it checks fact markers against the facts. 
 - [6. How we will know it worked](#6-how-we-will-know-it-worked)
 - [7. Open questions](#7-open-questions)
 - [Appendix: answers to the adversarial review](#appendix-answers-to-the-adversarial-review)
+  - [Changes since the review](#changes-since-the-review)
 
 ## 1. Problem
 
@@ -539,3 +540,29 @@ session that read the evidence before the design. The owner's answers (2027-01-0
    asked: the owner chose to check the common derivations in this design
    ([§3.3](#33-figures-read-whole-in-another-format-or-worked-out), [§3.5](#35-figures-no-check-can-source)).
    What still has no source is counted in step 2.
+
+### Changes since the review
+
+Made after the answers above, on the owner's decisions of 2027-01-01. Each bears on a point of the review as noted.
+
+1. **Quote limit 4 to 200 characters, from a measurement** (point 3), commit `44e2175`. The
+   160-character limit had none behind it: on the 152 quotes the lookup would offer, result lines
+   are typically about 320 characters, a 160-character window lost a word the sentence needs in 63
+   of 101 long lines, and the shortest span covering the figure and the words it shares with its
+   sentence fits 200 characters for 149 of 152. The lookup now offers that span
+   ([§3.1](#31-a-quote-marker), [§3.4](#34-revision-findings-that-say-where-the-figure-is)).
+2. **Rule 3 widened, and a derivation marker piloted** (point 4), commit `08ec557`. Sums,
+   differences and products worked out within a figure's sentence now pass, as shares, ratios
+   and spans did. Inferring arithmetic across the whole answer was tested and rejected: it
+   matched 77 of the figures still without a source, and 39 using numbers from an unrelated
+   answer. For arithmetic beyond the sentence, a derivation marker (`[= F6 − F14]`) is built but
+   kept only if a pilot before step 2 shows the agent uses it without 016's side effects
+   ([§3.3](#33-figures-read-whole-in-another-format-or-worked-out), [§3.5](#35-figures-no-check-can-source), [§6](#6-how-we-will-know-it-worked)).
+3. **Where the rest of the class goes** (point 4), commit `08ec557`. General knowledge (exit 137,
+   the port range) goes to [#94](https://github.com/BenedatLLC/k8srca/issues/94), citing the knowledge base; reasoning that is not
+   arithmetic, to design 011's decision models ([§3.5](#35-figures-no-check-can-source)).
+4. **One rule for both markers** (what a reviewer checks in §3.6), commit `654a5aa`. The skill
+   says: cite the fact that states a claim, and when none does, quote the line from the result it
+   came from. Citing results alone, with no facts, was tested offline and rejected: figures from an
+   unrelated answer would pass 50% of the time instead of 21%, and the host would pick the fact
+   the agent meant for only 43% of citations ([§3.6](#36-what-the-agent-is-told), [§4](#4-alternatives-considered) alternatives 6 and 7).
