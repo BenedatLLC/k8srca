@@ -180,7 +180,9 @@ runs the checks and the revision turn, renders the answer and posts it
 ([design 010 §5.2](010-facts-and-short-answers.md#52-footnotes-and-the-host-checks)).
 
 **What the agent sees.** Each tool result arrives with its number and the facts code read from it
-above it:
+above it. This is how results are shown today (`src/k8srca/tools.py`), and 017 keeps it: the
+agent sees each fact next to the result it came from, which is what lets one rule cover both kinds
+of marker ([§3.6](#36-what-the-agent-is-told)).
 
 ```
 result 12
@@ -328,14 +330,18 @@ with (a).
 
 - **The derivation marker,** only if the pilot keeps it: one sentence and one example in the
   answer section.
-- **The skill** (`skills/k8s-rca/SKILL.md`), in the Facts section: a result can be quoted, with
-  the form and one example. In the answer section, "a figure in the prose must be in a fact it
+- **The skill** (`skills/k8s-rca/SKILL.md`), in the Facts section, one rule for both markers:
+  "Each result's facts are listed above it. Cite the fact that states what you claim, `[F<n>]`;
+  when none does, quote the line from that result, `[R<n>: "..."]`. Never cite a result without
+  a quote." With the form and one example. The agent learns two prefixes under one rule, not two
+  kinds of evidence (decision (owner, 2027-01-01); the alternatives weighed are
+  [§4](#4-alternatives-considered)'s 6 and 7). In the answer section, "a figure in the prose must be in a fact it
   cites" becomes "in a fact or a quote it cites, or worked out in the same sentence from figures
   that are", with one example ("513 of 517 requests (99.2%)").
 - **The investigator** (`agents/k8s-investigator.system.md`) already quotes log lines exactly;
   it is asked to give the result number with each quote, so the coordinator can cite it.
 
-That is two short passages and two sentences. 016 showed that lines about how to cite can change
+That is two short passages and three sentences. 016 showed that lines about how to cite can change
 how the agent collects evidence: in [plan 016's step 4](../plans/016-citation-coverage.md#step-4--the-scenario-suite-at-n3-as-a-regression-guard), its two citation paragraphs cut the sessions that recorded a fact
 of their own from 8 of 9 to 3 of 9. Quotes could do the same, since a quote is easier than
 recording a fact, and the knowledge base's ranking (`kb_query.py open`) reads facts, not quotes.
@@ -404,7 +410,7 @@ sequenceDiagram
 
 [#87](https://github.com/BenedatLLC/k8srca/issues/87) listed four options under "Options to compare". Its option 1, a quote from a tool
 result, is this design's approach ([§3.1](#31-a-quote-marker)). The alternatives below are its
-other three options, then two that came up while writing this design.
+other three options, then four that came up while writing this design.
 
 1. **Accept a figure found in any result the session read, with no quote**
    ([#87](https://github.com/BenedatLLC/k8srca/issues/87)'s option 2). No prompt change at all. Not chosen: the reader sees no source, and
@@ -428,6 +434,25 @@ other three options, then two that came up while writing this design.
 5. **Drop the figures check.** Loses design 010's guard against counts and time spans derived by
    hand, which were 55% of the unsupported claims behind it
    ([010 §1](010-facts-and-short-answers.md#1-why-what-the-measurements-showed)).
+6. **Cite results only, with no facts in answers:** `[R12]` in place of every `[F<n>]`, the host
+   checking figures against the result's text and every fact code derived from it. Tested offline
+   on 289 archived sessions ([journal](../docs/journal/2026-12-31-87-count.md#citing-the-result-instead-of-the-fact-2027-01-01)): the swap is mechanical (2,545 of 2,548 cited facts
+   come from one result) and no figure that passes today would fail, but the check gets much
+   looser and the notes lose their precision. Figures from an unrelated answer pass 21% of the
+   time today and would pass 50% of the time, since a cited result is a median of 9,057
+   characters; and a result yields a median of 7 facts, of which the host could pick the one the
+   agent meant, alone, for only 43% of citations. Not chosen: an answer has to point at a part of
+   a result, which is what a fact or a quote does. About half the facts cited in the archive also
+   say what no line can be quoted for: an absence ("no probes configured"), a reading, or a
+   figure code worked out.
+7. **One form for both, `[R12.3]` for fact 3 of result 12** and `[R12: "..."]` for a quote. It
+   gives the agent one prefix, but the host gains nothing: it already maps each `[F<n>]` to its
+   result. And it adds risks `[F<n>]` does not have: `12.3` reads as a decimal to the figures
+   check wherever it escapes its brackets, lists and ranges (the agent writes `[F4-F14]` today)
+   get more forms, and the agent has to keep two numbers together. Today's flat ids are
+   reliable: of 3,712 fact ids written in 325 archived answers, none named a fact its session did
+   not have. Not chosen (owner, 2027-01-01): the `F` and `R` prefixes stay, under the one rule
+   in [§3.6](#36-what-the-agent-is-told).
 
 ## 5. What it changes
 
