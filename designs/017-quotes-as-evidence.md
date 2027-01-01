@@ -148,9 +148,20 @@ checkout cannot reach its broker: it connects to kafka:9999 [R12: "dial tcp kafk
 - **Check:** the quote, with runs of whitespace made single, appears in result n as the agent saw
   it: the text content, and the structured content as JSON. A quote that is not there, or names a
   result that does not exist, is a finding like a fact marker that names no fact.
-- **Length:** at least 4 and at most 160 characters, so a quote is a line or part of one, not a
-  page, and not a bare figure that could match anywhere. The limits are fixed in the plan before
-  the first measurement.
+- **Length:** at least 4 and at most 200 characters, so a quote is a line or part of one, not a
+  page, and stays about two lines in a Slack note (owner, 2027-01-01). Measured on the 152 quotes
+  the lookup would offer in [§1](#1-problem)'s simulation:
+  - the result line holding the figure is typically about 320 characters (mostly access-log
+    lines), and 101 of the 152 are longer than 160; cutting those to 160 characters around the
+    figure lost a word the sentence relies on (such as the request path) in 63 of the 101;
+  - the shortest span covering the figure and every word it shares with its sentence fits within
+    80 characters for 76 of 152, 120 for 87, 160 for 119, **200 for 149 (98%)** and 240 for 151.
+    Some shared words are incidental, so a good quote is often shorter;
+  - the text the agent already puts in backticks in its answers is short: across the 910 archived
+    answers, a median of 15 characters, 41 at the 90th percentile and 202 at the 99th.
+
+  The minimum of 4 has no measurement behind it, and needs none to be safe: a quote is checked only
+  against the result it names, so even `9999` is pinned to its source.
 - **Figures check:** a figure passes if a cited fact or a cited quote states it. The quote does not
   count toward the 300 words, as markers do not today.
 
@@ -247,7 +258,9 @@ When a figure is still flagged, the host looks for its source before writing the
 what it finds:
 - **a fact the answer did not cite:** "9999 is stated by F14: cite it";
 - **a line in a result:** "9999 is in result 12: quote the line, as [R12: "..."]", with the line,
-  cut to the quote limit around the figure;
+  as the shortest span of it that covers the figure and the words it shares with the figure's
+  sentence, up to the quote limit (for an access log, `"POST /api/checkout HTTP/1.1" 504 UT
+  response_timeout` rather than a cut in mid-line);
 - **a value in another format, or a whole timestamp,** in a fact or result: the finding names it
   the same way, so the agent can cite it;
 - **nothing:** today's finding.
@@ -431,9 +444,10 @@ In outline; the plan gives each step's five fields.
 
 ## 7. Open questions
 
-- [ ] **[A5](../docs/constitution.md#a5-code-states-the-facts-the-model-judges)'s amendment:** both developers agreed to change A5 (owner, 2027-01-01). Its wording,
-  proposed in [§3.7](#37-how-it-keeps-the-constitution), is for the owner to confirm.
-- [ ] **The quote limits** (4 to 160 characters): fixed in the plan before step 1 ([§6](#6-how-we-will-know-it-worked)). Owner.
+- [x] **[A5](../docs/constitution.md#a5-code-states-the-facts-the-model-judges)'s amendment:** both developers agreed to change A5, and the owner
+  confirmed the wording proposed in [§3.7](#37-how-it-keeps-the-constitution) (owner, 2027-01-01).
+- [x] **The quote limits:** 4 to 200 characters, on the measurement in
+  [§3.1](#31-a-quote-marker) (owner, 2027-01-01).
 - [x] **Figures the agent works out:** checked in this design, as [§3.3](#33-figures-read-whole-in-another-format-or-worked-out)'s rules 2 and 3
   (owner, 2027-01-01; [§3.5](#35-figures-no-check-can-source)).
 - [ ] **Follow-up turns:** the orchestrator checks every turn's answer; a quote on a follow-up names
