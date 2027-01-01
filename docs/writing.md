@@ -35,7 +35,8 @@ vocabulary or what was decided last week.
   A bare "§9.8" or "#18" makes the reader search.
 - **Always say why.** Every decision and rule carries its reason, ideally the measurement or
   incident behind it, written in the present tense as a reason, not as a story.
-- **Use diagrams generously.** Mermaid (which GitHub renders) or ASCII. Good candidates:
+- **Use diagrams generously.** Mermaid (which GitHub renders; `scripts/check_mermaid.sh` checks
+  that each diagram parses, using the Mermaid CLI in Docker) or ASCII. Good candidates:
   components and data flow, the sequence of a request or a run, decision and state flows,
   pipelines, and a plan's steps. Introduce each diagram with a sentence saying what it shows, keep
   it true to the code, and mark planned parts (dashed lines, "planned").

@@ -147,6 +147,7 @@ packages/promtools/ - the Prometheus MCP server: query endpoints only (design 00
 agents/            - the coordinator's and investigator's system prompts
 designs/, plans/   - designs and their plans, each with an index in its README
 docs/              - governance, setup guides, glossary, todo.md, journal/
+scripts/           - developer checks run by hand (check_mermaid.sh: every diagram parses)
 ```
 
 ## Commands

@@ -36,6 +36,7 @@ done, record the design's end state in the design's front matter and in the
 | [014 — SREGym](014-sregym.md) | on hold |
 | [015 — Is the knowledge base helping?](015-kb-evaluation.md) | on hold |
 | [016 — How much of an answer its citations must cover](016-citation-coverage.md) | done in part |
+| [017 — Quotes from tool results as evidence](017-quotes-as-evidence.md) | not started |
 
 Designs 004 to 010 and 012 hold their plans inline; a design that resumes work moves its
 remaining steps here.
