@@ -448,7 +448,7 @@ sequenceDiagram
         A-->>O: revised answer
     end
     O->>W: read facts
-    O->>O: render: markers → [1], [2]; append Evidence block
+    O->>O: render: markers → [1], [2], then the Evidence block
     O->>S: answer + Evidence, one message
 ```
 
