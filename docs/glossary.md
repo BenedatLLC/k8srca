@@ -158,6 +158,11 @@ that defines the term in full.
   as the markers it names. The orchestrator turns markers into numbered notes and prints the cited
   facts in an Evidence block. [Design 016 §3.2](../designs/016-citation-coverage.md#32-reading-the-marker-forms-the-agent-writes).
 
+**Quote marker (`[R<n>: "<quote>"]`)** *(proposed, not built)*
+: A reference the agent would write to cite a short quote from numbered tool result n. The host
+  checks that the quote is in that result word for word, and prints it as a note with a source a
+  reader can check. Proposed in [design 017 §3.1](../designs/017-quotes-as-evidence.md#31-a-quote-marker).
+
 **Scope (of a fact)**
 : How much of the system's history a fact covers, such as "events cover the last 10 days" or
   "the last termination only". Kubernetes keeps little history, so a fact says what it covers.

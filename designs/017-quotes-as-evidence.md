@@ -65,12 +65,23 @@ Of the 564 dropped figures whose session workspace is archived:
 | --- | --- |
 | Word for word in a tool result the session read | 24% |
 | The number in a result, with another unit or suffix | 15% |
-| A 1–2 digit number found in a result (too short to be sure) | 22% |
+| A 1–2 digit number found in a result (too short to be sure) | 21% |
 | Stated by a fact the answer did not cite | 16% |
-| In no result and no fact (mostly worked out by the agent) | 24% |
+| In no result and no fact (mostly worked out by the agent) | 25% |
 
-In a hand-labelled sample, all 20 word-for-word matches were the data the answer reported, and
-none of 30 figures in no result looked wrong.
+Only what the agent saw is searched: each result's text and structured content, not the call's
+arguments. In a hand-labelled sample, all 20 word-for-word matches were the data the answer
+reported, and none of 30 figures in no result looked wrong: 23 were worked out by the agent, 4
+were general knowledge, and 3 were fragments of comma-grouped numbers from older versions of the
+check.
+
+**The lookup, tested before review.** The revision findings of
+[§3.3](#33-revision-findings-that-say-where-the-figure-is) were simulated over the same 564
+figures, as the host would run them: a fact that states the figure, else a line of a result with
+the figure in it, cut to at most 160 characters. It names a source for **254 (45%)**: a fact for
+88, a quote for 166. The other 310 keep today's finding: 141 are in no result, 118 are one or two
+digits, and 51 are short numbers with a unit (`15s`, `3d`) that appear in results only in
+another form.
 
 **What it costs:** in the retro's offline comparison of 90 revised answers, the revision turn
 gained no diagnoses and lost two, both on a dropped figure; 7 of its 12 lost checklist items were
@@ -120,7 +131,7 @@ checkout cannot reach its broker: it connects to kafka:9999 [R12: "dial tcp kafk
   count toward the 300 words, as markers do not today.
 
 Which cases it serves: any result, of any tool, with no code written for it in advance. That is
-the class [#87](https://github.com/BenedatLLC/k8srca/issues/87) names, not one scenario; the count puts it at 39% to about 60% of the dropped figures.
+the class [#87](https://github.com/BenedatLLC/k8srca/issues/87) names, not one scenario; the count puts it at 39% to about 59% of the dropped figures.
 
 ### 3.2 What the reader sees, and where each note says it came from
 
@@ -185,7 +196,7 @@ When a figure is flagged, the host looks for it before writing the finding, and 
 finds:
 - **in a fact the answer did not cite:** "9999 is stated by F14: cite it" (16% of dropped figures);
 - **in a result:** "9999 is in result 12: quote the line, as [R12: "..."]", with the line it found,
-  shortened to the quote limit;
+  shortened to the quote limit (29% of dropped figures in the simulation of [§1](#1-problem));
 - **in neither:** today's finding.
 
 A figure of one or two digits is looked up in facts only: in results it matches too much to point
@@ -237,9 +248,29 @@ The plan measures that ([§6](#6-how-we-will-know-it-worked)).
   appears in a cited fact". A quote is not a fact: code does not interpret it, it only checks that
   the text is in the result. A5 is amended to say an answer may also cite a quote from a tool
   result, checked word for word, and that interpretations of text (what a log means) are still
-  facts the agent records. This needs both developers' agreement (the constitution's change
-  rule); [P11](../docs/constitution.md#p11-fix-the-class-of-failure-not-the-instance) pointed at
-  this design as the place for it.
+  facts the agent records. Both developers have agreed to the change (owner, 2027-01-01), as the
+  constitution's change rule requires; [P11](../docs/constitution.md#p11-fix-the-class-of-failure-not-the-instance) pointed at
+  this design as the place for it. The proposed text:
+
+> ### A5. Code states the facts; the model judges
+>
+> Observations from tool results become numbered facts in code
+> ([design 010](../designs/010-facts-and-short-answers.md)). The model chooses what to check,
+> weighs the evidence and writes the answer, citing what it relies on: facts, and short quotes
+> from the tool results it read, which the host checks word for word against the result they name
+> ([design 017](../designs/017-quotes-as-evidence.md)). A quote shows what a tool returned; what
+> it means is the model's judgement or, where the answer rests on it, a fact the agent or a
+> decision model records and marks as such.
+>
+> - **Why:** in the measurements behind design 010, 55% of the agent's unsupported claims were
+>   counts, time spans and generalizations it derived by hand; facts alone left 77% of the
+>   figures the check flagged dropped, many of them correct text the tools had returned
+>   ([017 §1](../designs/017-quotes-as-evidence.md#1-problem)).
+> - **Enforced by:** the host's answer checks (every marker resolves to a fact or to text in the
+>   result it names, every figure in the prose appears in a cited fact or quote), and review.
+
+  The constitution is changed in the pull request that builds the quote check, so that A5 never
+  names a check the code does not make.
 - **Read-only, credentials, what leaves:** unchanged. Quotes come from results the session already
   received, after the MCP server's redaction; the note posts to the same thread as today's answer.
 - **Tests:** hermetic, on synthetic results and facts, as render's tests are today.
@@ -270,7 +301,7 @@ other three options, then two that came up while writing this design.
 
 1. **Accept a figure found in any result the session read, with no quote**
    ([#87](https://github.com/BenedatLLC/k8srca/issues/87)'s option 2). No prompt change at all. Not chosen: the reader sees no source, and
-   a figure can appear in a result with another meaning (22% of dropped figures are one or two
+   a figure can appear in a result with another meaning (21% of dropped figures are one or two
    digits). [§3.3](#33-revision-findings-that-say-where-the-figure-is) keeps its useful part: the
    host looks the figure up, and asks for a quote.
 2. **Free-form facts of the agent's own** ([#87](https://github.com/BenedatLLC/k8srca/issues/87)'s option 3), with the knowledge-base key
@@ -307,9 +338,9 @@ other three options, then two that came up while writing this design.
 In outline; the plan gives each step's five fields.
 
 1. **Offline, no cost.** Build the check, the rendering and the lookup, with unit tests. Run the
-   lookup over the archive's flagged figures: for how many would the revision finding have named a
-   fact or a result line? Expected: at least half of the checkable dropped figures. Stop if it is
-   under a third: the revision text alone would not change much, and the design is re-scoped.
+   built lookup over the archive's flagged figures: it should name a source for the same 45% the
+   simulation did ([§1](#1-problem)), within a few figures. A large gap means the built lookup
+   differs from the one this design was sized on, and stops the step until it is explained.
 2. **Live, the scenario suite at n=3** (about $17 of sessions and $3 of grading), against the
    2026-12-29 baseline:
    - **Target:** the share of flagged figures dropped falls from 84% in the baseline to at most
@@ -324,8 +355,8 @@ In outline; the plan gives each step's five fields.
 
 ## 7. Open questions
 
-- [ ] **[A5](../docs/constitution.md#a5-code-states-the-facts-the-model-judges)'s amendment:** its wording, and the second developer's agreement. Owner and the
-  second developer.
+- [ ] **[A5](../docs/constitution.md#a5-code-states-the-facts-the-model-judges)'s amendment:** both developers agreed to change A5 (owner, 2027-01-01). Its wording,
+  proposed in [§3.6](#36-how-it-keeps-the-constitution), is for the owner to confirm.
 - [ ] **The quote limits** (4 to 160 characters): fixed in the plan before step 1 ([§6](#6-how-we-will-know-it-worked)). Owner.
 - [x] **Figures the agent works out:** start with choice (a), leaving them flagged; decide on (b)
   after step 2 (owner, 2027-01-01; [§3.4](#34-figures-the-agent-works-out)).
