@@ -14,11 +14,12 @@ not_built:
   - a derivation marker, piloted before it is kept
   - revision findings that point at the fact or result stating a figure
   - each note's source described in words a reader can check, for facts and quotes
+  - secret-looking values masked in the arguments a note prints
   - the skill's and the investigator's lines on quoting
   - constitution A5 amended to count a checked quote as evidence
 waits_on: []
 replaces: []
-related: ["001", "010", "016"]
+related: ["001", "010", "011", "016"]
 last_updated: 2027-01-01
 ---
 
@@ -156,11 +157,13 @@ checkout cannot reach its broker: it connects to kafka:9999 [R12: "dial tcp kafk
   page, and stays about two lines in a Slack note (owner, 2027-01-01). Measured on the 152 quotes
   the lookup would offer in [§1](#1-problem)'s simulation:
   - the result line holding the figure is typically about 320 characters (mostly access-log
-    lines), and 101 of the 152 are longer than 160; cutting those to 160 characters around the
-    figure lost a word the sentence relies on (such as the request path) in 63 of the 101;
-  - the shortest span covering the figure and every word it shares with its sentence fits within
-    80 characters for 76 of 152, 120 for 87, 160 for 119, **200 for 149 (98%)** and 240 for 151.
-    Some shared words are incidental, so a good quote is often shorter;
+    lines), and 102 of the 152 are longer than 160;
+  - choosing the line by its shared words and then the shortest span of it covering the figure
+    and every word it shares with its sentence, as [§3.4](#34-revision-findings-that-say-where-the-figure-is) does, the span fits within 80
+    characters for 74 of 152, 120 for 85, 160 for 114, **200 for 148 (97%)** and 240 for 150. A
+    160-character limit would cut 38 of the 152 short of the words their sentence relies on (such
+    as the request path), 200 would cut 4. Some shared words are incidental, so a good quote is
+    often shorter;
   - the text the agent already puts in backticks in its answers is short: across the 910 archived
     answers, a median of 15 characters, 41 at the 90th percentile and 202 at the 99th.
 
@@ -221,15 +224,23 @@ so a reader can read the same thing again with their own tools:
   from. The host builds the description from those; the agent writes none of it.
 - **The common tools get a description written for each:** logs (namespace/pod, container, lines
   or window), a log pattern summary, a workload report, events (namespace, object), namespace
-  health, pod and node summaries, and a Prometheus query (the query itself, and its range). In 40
-  archived sessions these were 275 of 350 calls.
+  health, pod and node summaries, and a Prometheus query (the query itself, and its range). Across
+  the archive these were 3,968 of 4,911 calls (81%; `87-tool-share.py` in the run archive).
 - **Any other tool** gets a generic description: its name with its arguments, such as
   `get_service_summaries(namespace=default)`. Nothing is left as a bare number, and a new tool
   needs no code to be described, only to be described well.
-- **Arguments are printed as the agent wrote them,** search patterns and Prometheus queries
-  included. Across 4,911 archived calls, 21% carry free text (`grep`, `pattern`, `promql`,
-  `match`), and those are the calls a reader cannot rerun without it. Why this sends nothing new
-  out is in [§3.7](#37-how-it-keeps-the-constitution).
+- **Arguments are printed as the agent wrote them, with anything that looks like a secret
+  masked,** search patterns and Prometheus queries included. Across 4,911 archived calls, 21%
+  carry free text (`grep`, `pattern`, `promql`, `match`), and those are the calls a reader
+  cannot rerun without it. Before a note is rendered, the host masks, in every argument value:
+  the value of any key or label named like a credential (`password`, `passwd`, `secret`,
+  `token`, `apikey`, `api_key`, `auth`, `credential`, `private_key`, in `key=value`,
+  `key: value` or `key="value"` form), bearer and basic authorization values, and any unbroken run
+  of 32 or more base64 or hex characters (a key, a token, a certificate body). Each is printed as
+  `***`, so the note shows a value was there. Object names, namespaces, metric names and ordinary
+  search words are untouched. A hermetic test plants secrets of each kind in a query and a
+  search pattern and checks that none reaches the rendered note. Why
+  ([§3.7](#37-how-it-keeps-the-constitution)).
 - **The time** is in UTC, to the minute, so a reader comparing with a later read knows what may
   have changed since.
 - **A fact the agent recorded** reads "the agent's reading of" followed by the same description
@@ -238,7 +249,8 @@ so a reader can read the same thing again with their own tools:
 ### 3.3 Figures read whole, in another format, or worked out
 
 Today's check splits numbers: `23:13:57` is checked as `23`, `13` and `57`, and `3d20h` as `3d`
-and `20h`. In the count, 77 of the figures with no source were such pieces. And a figure the agent
+and `20h`. In the simulation, reading them whole gives a source to 50 of the 564 dropped figures
+([§1](#1-problem)). And a figure the agent
 restates in a reader's units, such as `PT10M53S` as "about 11 minutes", is in no fact as written.
 The check gains three rules, each general to every tool:
 
@@ -291,7 +303,8 @@ the agent, so they keep its numbering; only what the reader sees changes
 ### 3.5 Figures no check can source
 
 In the simulation, 36% of the dropped figures still have no source. Most were worked out from
-inputs no result holds: counts from the agent's own scripts over a log (9,183 requests), general
+inputs no result holds: counts from the agent's own scripts over a log ("~9,183 requests logged
+by frontend-proxy", in an itbench-31 session, `sesn_01X8qqhyZdomiNNqW9WsFH9v`), general
 knowledge (exit 137, the port range), and approximations whose inputs the sentence does not state.
 The choices that were weighed:
 
@@ -309,8 +322,10 @@ The choices that were weighed:
   cited facts, quotes and stated numbers. It reaches arithmetic whose inputs are not in the
   sentence, which rule 3 cannot check without guessing. It is a third kind of marker for the agent
   to learn, and whether that helps or confuses the agent cannot be measured offline. **Piloted
-  before step 2's full run** ([§6](#6-how-we-will-know-it-worked)): built, but kept only if the
-  pilot shows the agent uses it without the side effects 016's citation lines had.
+  before step 2's full run** ([§6](#6-how-we-will-know-it-worked)) as a check of use and form
+  only: built, and kept for step 2 if the agent writes it, and writes it well enough to check. A
+  pilot that small cannot show a side effect is absent, so side effects are measured in step 2,
+  where the marker is the first thing taken out if they exceed their bounds.
 
 What the host cannot check, and where it goes:
 - **General knowledge** (exit 137, the port range 0–65535, the CFS period): 6 of 40 in a
@@ -379,14 +394,16 @@ The plan measures that ([§6](#6-how-we-will-know-it-worked)).
   names a check the code does not make.
 - **Read-only, credentials, what leaves:** unchanged. Quotes come from results the session already
   received, after the MCP server's redaction; the note posts to the same thread as today's answer.
-  A source description prints the call's arguments, which are not redacted, but the agent wrote
-  them from what it had already seen (the question, and redacted results), and anything it can put
-  in an argument it can already write in its answer, which is posted as written. So the notes open
-  no new path. [A6](../docs/constitution.md#a6-optional-services-are-off-by-default-and-text-is-redacted-before-it-leaves)
-  covers data sent to services beyond the Anthropic API; the answer in the thread that asked is
-  the product's own output. Whether every posted answer should be redacted before it is sent is a
-  question for all answers, not this design: it is recorded on
-  [#66](https://github.com/BenedatLLC/k8srca/issues/66).
+  A source description prints the call's arguments, which the MCP servers do not redact, since
+  the agent writes them. The host masks anything in them that looks like a secret before
+  rendering ([§3.2](#32-what-the-reader-sees-and-where-each-note-says-it-came-from)), so that
+  text the host copies into a note mechanically gets the same treatment
+  [A6](../docs/constitution.md#a6-optional-services-are-off-by-default-and-text-is-redacted-before-it-leaves)
+  asks for text leaving for other services: A6's reason, that an operator decides what leaves
+  their network, applies to the Slack thread as well (owner, 2027-01-01). The prose the agent
+  writes is still posted as written; whether every posted answer should be redacted before it is
+  sent is a question for all answers, recorded on [#66](https://github.com/BenedatLLC/k8srca/issues/66). The masking here is a first piece of
+  it, and #66's design can take it over.
 - **Tests:** hermetic, on synthetic results and facts, as render's tests are today.
 
 ### 3.8 Data flow
@@ -480,11 +497,13 @@ In outline; the plan gives each step's five fields.
    the revision turn's losses on the baseline are known (about $3).
    **Pilot of the derivation marker** ([§3.5](#35-figures-no-check-can-source), choice e): three
    log-heavy scenarios (itbench-24, itbench-31, itbench-80), twice each with the marker's
-   instruction and twice without (about $3 to $5). Counted: how often the agent writes the marker,
-   how often malformed, how often the revision turn runs, and how many sessions record a fact of
-   their own. The marker stays for step 2 only if it is used and checked in most answers where
-   the agent states a worked-out figure, and fact recording and revision turns are no worse than
-   without it; otherwise it comes out before step 2.
+   instruction and twice without (about $3 to $5). A check of use and form, not of side effects:
+   at two runs per arm it cannot show that a side effect is absent. Counted: how often the agent
+   writes the marker where it states a worked-out figure, and how often the host can check what
+   it wrote. The marker stays for step 2 if it is used and checkable in most such answers;
+   otherwise it comes out before step 2. Fact recording and revision turns are counted here too,
+   and recorded, but judged in step 2; if step 2's side effects exceed their bounds, the marker is
+   the first thing taken out.
 2. **Live, the scenario suite at n=3** (about $17 of sessions and $3 of grading, plus about $3 to
    grade the new drafts), against the 2026-12-29 baseline:
    - **Target, what the reader gets:** the revision turn loses fewer cause items and diagnoses
@@ -521,13 +540,14 @@ In outline; the plan gives each step's five fields.
 The adversarial review is [#93](https://github.com/BenedatLLC/k8srca/issues/93), by a fresh Codex
 session that read the evidence before the design. The owner's answers (2027-01-01):
 
-1. **Source descriptions create an unredacted outbound path.** Rejected, with the reason in
-   [§3.7](#37-how-it-keeps-the-constitution): the arguments are written by the agent from what it
-   has already seen, and the answer it could write them into is posted as written, so the notes
-   open no new path. A fixed list of safe fields was also weighed and rejected: 21% of archived
-   calls carry free text (a search pattern or a Prometheus query), and those are the calls a
-   reader cannot rerun without it. Whether every posted answer should be redacted is recorded on
-   [#66](https://github.com/BenedatLLC/k8srca/issues/66).
+1. **Source descriptions create an unredacted outbound path.** First rejected, then taken in
+   part after the second design review (see [Changes since the review](#changes-since-the-review),
+   item 5): the host masks anything in an argument that looks like a secret before it prints the
+   note ([§3.2](#32-what-the-reader-sees-and-where-each-note-says-it-came-from),
+   [§3.7](#37-how-it-keeps-the-constitution)). A fixed list of safe fields stays rejected: 21% of
+   archived calls carry free text (a search pattern or a Prometheus query), and those are the
+   calls a reader cannot rerun without it. Whether every posted answer should be redacted is
+   recorded on [#66](https://github.com/BenedatLLC/k8srca/issues/66).
 2. **The success target is above the lookup's ceiling.** Taken. The ceiling was measured on the
    baseline itself, and §3.3's rules raised it: 42 of the baseline's 68 dropped figures now have a
    source, so the target is set against what can be sourced (80% of it kept), with the overall
@@ -545,11 +565,11 @@ session that read the evidence before the design. The owner's answers (2027-01-0
 
 Made after the answers above, on the owner's decisions of 2027-01-01. Each bears on a point of the review as noted.
 
-1. **Quote limit 4 to 200 characters, from a measurement** (point 3), commit `44e2175`. The
-   160-character limit had none behind it: on the 152 quotes the lookup would offer, result lines
-   are typically about 320 characters, a 160-character window lost a word the sentence needs in 63
-   of 101 long lines, and the shortest span covering the figure and the words it shares with its
-   sentence fits 200 characters for 149 of 152. The lookup now offers that span
+1. **Quote limit 4 to 200 characters, from a measurement** (point 3), commit `44e2175`,
+   corrected after the second review. The 160-character limit had none behind it: on the 152
+   quotes the lookup would offer, result lines are typically about 320 characters, and the
+   shortest span covering the figure and the words it shares with its sentence fits 200
+   characters for 148 of 152 and 160 characters for 114. The lookup now offers that span
    ([§3.1](#31-a-quote-marker), [§3.4](#34-revision-findings-that-say-where-the-figure-is)).
 2. **Rule 3 widened, and a derivation marker piloted** (point 4), commit `08ec557`. Sums,
    differences and products worked out within a figure's sentence now pass, as shares, ratios
@@ -566,3 +586,11 @@ Made after the answers above, on the owner's decisions of 2027-01-01. Each bears
    came from. Citing results alone, with no facts, was tested offline and rejected: figures from an
    unrelated answer would pass 50% of the time instead of 21%, and the host would pick the fact
    the agent meant for only 43% of citations ([§3.6](#36-what-the-agent-is-told), [§4](#4-alternatives-considered) alternatives 6 and 7).
+
+5. **Secret-looking values masked in the arguments a note prints** (point 1), after the
+   [second design review](https://github.com/BenedatLLC/k8srca/pull/92#pullrequestreview-6586208472). The host masks credential-named keys and labels, authorization values
+   and long base64 or hex runs before rendering, with a hermetic test
+   ([§3.2](#32-what-the-reader-sees-and-where-each-note-says-it-came-from), [§3.7](#37-how-it-keeps-the-constitution)).
+   The same review's other changes: the quote-length figures above recomputed with the selector
+   §3.4 specifies, the derivation-marker pilot narrowed to a check of use and form with side
+   effects judged in step 2 ([§3.5](#35-figures-no-check-can-source), [§6](#6-how-we-will-know-it-worked)), and three figures given a reproducible source.
