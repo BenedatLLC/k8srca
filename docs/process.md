@@ -17,6 +17,41 @@ the scenario suite or another evaluation of the agent's answers. The
 says how to apply them to a measurement, and [development.md](development.md)
 covers the rest of the workflow.
 
+## Before a design: size the problem and the fix
+
+This section applies [constitution P11](constitution.md#p11-fix-the-class-of-failure-not-the-instance).
+
+A design starts from a problem that has been counted, not from one answer. When a problem was
+seen in one run, one answer or one end-to-end thread, it is first counted offline: across the
+[run archive](run-archive.md) and the scenario suite, how often does it occur, in which
+scenarios, and what does it cost (a diagnosis lost, checklist items missed, a reader misled)?
+That count goes in the design's problem section. If the count shows the problem is rare in
+diagnoses, a design aimed only at it is not warranted: it is fixed in an issue or left open. This
+does not override [when a design is needed](../designs/README.md#when-to-write-a-design): a change
+to the architecture, the constitution or the instrument still needs one, and the count tells the
+approver how much the problem weighs.
+
+The fix is then checked for breadth before it is designed in detail:
+- **It addresses the class of failure, not the instance.** Would it help on a failure nobody has
+  recorded yet? A part that serves only the question or scenario that prompted it is named as
+  such, and needs its own count showing it recurs.
+- **It lets the agent use what it reads.** We use an LLM agent to handle failures nobody
+  foresaw. Code that interprets one kind of tool result in advance (a fact, a check, a ranking
+  rule) helps only where it was written for; prefer changes that let the agent work from what
+  the tools return, and add interpreting code where the count shows a common, well-understood
+  case.
+- **It says what else it could disturb.** A prompt line or check aimed at one behaviour can
+  change others. The design names the behaviour it could disturb, and the plan measures that too,
+  not only the target.
+- **Its size fits the problem.** The cheapest test that could kill the idea, often an offline
+  count on saved answers, runs before the design is reviewed.
+
+- **Why:** design 016 started from one smoke-test answer. Its offline count ran only after the
+  design, two reviews and the plan, and dropped the word check; the comparison fact and the
+  one-listing prompt lines served that one question; and two citation paragraphs cut how often
+  the agent recorded its own facts, costing a diagnosis. What merged was small
+  ([retro](journal/2026-12-30-016-retro.md)).
+
 ## 1. Plan the measurement before building
 
 Every design step states five things before any code is written:
@@ -41,8 +76,9 @@ Any one of these stops work on the step until a checkpoint (§3) is written:
    "no large effect" or "can't tell".
 2. **The third change for one thing.** A third change aims at the same
    dimension, scenario or failure.
-3. **A rule from a run.** An instruction, rule or knowledge-base text is
-   written from one scenario's failing run or trap.
+3. **A rule from a run.** An instruction, rule, knowledge-base text, fact or check
+   is written from one scenario's failing run or trap, or from one end-to-end
+   answer, without the count above.
 4. **The instrument moved.** The grader, a truth file or a checklist changed
    during the step.
 5. **Budget spent.** The step's budget is used up.

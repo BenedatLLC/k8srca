@@ -44,6 +44,25 @@ Go through [the checklist](../../../designs/README.md#reviewing-a-design) item b
 says for each whether it holds, with the reason; a short line is enough when it plainly does.
 Where the checklist asks for judgment, argue it rather than asserting it:
 - **The problem is real:** the evidence is cited, and it shows the problem at the size claimed.
+- **The justification is enough** ([process.md](../../../docs/process.md#before-a-design-size-the-problem-and-the-fix)):
+  - Where did the problem come from? If from one run, one answer or one end-to-end thread, the
+    design must count it offline across the run archive (`/mnt/cluster-data/k8srca-runs`,
+    [run-archive.md](../../../docs/run-archive.md)) and the scenario suite: how often, in which
+    scenarios, at what cost. No count is Required.
+  - Check the count yourself where you can: a short script over the archive is cheap, and a
+    problem that occurs in a handful of diagnoses does not need a design.
+  - Is the cheapest test that could kill the idea run before approval, not after?
+- **The approach is broad enough:**
+  - Would it help on a failure nobody has recorded? For each part, name the cases it serves.
+    A part that serves only the question or scenario that prompted it is a finding unless the
+    design shows it recurs.
+  - Does it code in advance what the agent could work out from what the tools return (a fact,
+    a check, a ranking rule, a prompt line for one case)? We use an LLM agent to handle
+    failures nobody foresaw; a design that narrows what counts as evidence must say what it
+    costs the agent on the long tail.
+  - What else could it disturb? A prompt line or check aimed at one behaviour can change
+    others (016's citation paragraphs cut how often the agent recorded its own facts). The
+    design names it and the plan measures it; if neither does, that is Required.
 - **The goal can be checked:** name how someone would tell it was met. If you cannot, say what is
   missing.
 - **The alternatives are real:** is there an approach the design did not consider that you would
@@ -87,6 +106,8 @@ For each step:
   ([004 §6.4](../../../designs/004-scenario-testing.md#64-sampling-and-the-regression-rule)).
 - **A step that changes no agent behaviour** needs only what it delivers and how it is tested.
 - **Each step has an issue,** a sub-issue of the design's issue.
+- **Side effects are measured:** a step that changes prompts, skills or host checks measures
+  the behaviour the design says it could disturb, not only its target.
 - **The instrument stays frozen:** no step changes the grader, a truth file or a checklist while
   the design is measured ([constitution P3](../../../docs/constitution.md#p3-the-measuring-instrument-is-frozen-for-the-length-of-a-design)).
 
@@ -117,6 +138,8 @@ after the summary:
 ```markdown
 ### Design checklist
 - **Problem is real:** holds / does not hold: <reason>
+- **Justification is enough:** ...
+- **Approach is broad enough:** ...
 - **Goal can be checked:** ...
 - **Keeps the constitution:** ...
 - **Fits the other designs and the code:** ...
