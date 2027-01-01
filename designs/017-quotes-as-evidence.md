@@ -10,6 +10,7 @@ plan: plans/017-quotes-as-evidence.md
 built: []
 not_built:
   - quote markers, checked against the result they name
+  - the figures check reading times whole, values in other formats, and worked-out shares and spans
   - revision findings that point at the fact or result stating a figure
   - each note's source described in words a reader can check, for facts and quotes
   - the skill's and the investigator's lines on quoting
@@ -29,7 +30,9 @@ knowledge base's vocabulary. Everything else the agent reads, such as a port in 
 HTTP statuses in an access log, cannot be cited, and the host's check asks for it to be dropped.
 This design lets an answer cite a short quote from a numbered tool result, which the host checks
 word for word against that result, as it checks fact markers against the facts. Read [design 010
-§5](010-facts-and-short-answers.md#5-the-answer) first; the [016 retro](../docs/journal/2026-12-30-016-retro.md) says why this comes next.
+§5](010-facts-and-short-answers.md#5-the-answer) first; the [016 retro](../docs/journal/2026-12-30-016-retro.md) says why this comes next. Its adversarial review is
+[#93](https://github.com/BenedatLLC/k8srca/issues/93), answered in the
+[appendix](#appendix-answers-to-the-adversarial-review).
 
 ## Contents
 
@@ -40,6 +43,7 @@ word for word against that result, as it checks fact markers against the facts. 
 - [5. What it changes](#5-what-it-changes)
 - [6. How we will know it worked](#6-how-we-will-know-it-worked)
 - [7. Open questions](#7-open-questions)
+- [Appendix: answers to the adversarial review](#appendix-answers-to-the-adversarial-review)
 
 ## 1. Problem
 
@@ -75,13 +79,31 @@ reported, and none of 30 figures in no result looked wrong: 23 were worked out b
 were general knowledge, and 3 were fragments of comma-grouped numbers from older versions of the
 check.
 
-**The lookup, tested before review.** The revision findings of
-[§3.3](#33-revision-findings-that-say-where-the-figure-is) were simulated over the same 564
-figures, as the host would run them: a fact that states the figure, else a line of a result with
-the figure in it, cut to at most 160 characters. It names a source for **254 (45%)**: a fact for
-88, a quote for 166. The other 310 keep today's finding: 141 are in no result, 118 are one or two
-digits, and 51 are short numbers with a unit (`15s`, `3d`) that appear in results only in
-another form.
+**The lookup, tested before review.** The checks and revision findings of
+[§3.3](#33-figures-read-whole-in-another-format-or-worked-out) and
+[§3.4](#34-revision-findings-that-say-where-the-figure-is) were simulated over the same 564
+figures, as the host would run them. They would name a source for **360 (64%)**:
+
+| What the host would do | Figures | Share |
+| --- | --- | --- |
+| Name a fact that states it | 88 | 16% |
+| Offer a quote from a result | 152 | 27% |
+| Find the whole timestamp, date or duration it is a piece of, in a fact or result | 50 | 9% |
+| Find the same value in another unit or format (`10m53s` as "~11 minutes", `1503238553600m` as "1.4Gi") | 61 | 11% |
+| Find it worked out from two sourced figures in its own sentence (513 of 517 as 99.2%) | 9 | 2% |
+| Nothing: today's finding | 204 | 36% |
+
+On the 2026-12-29 baseline alone, 42 of its 68 dropped figures have a source; if the agent kept
+all of them, 32% of flagged figures would still be dropped, against 84% today.
+
+Checked by hand: of 30 quotes the lookup would offer, 27 back the sentence they would be cited
+in; the other 3 were the same digits with another meaning (`100%` matched an IP address), and
+the rules of [§3.4](#34-revision-findings-that-say-where-the-figure-is) now exclude them. As a
+control, the 61 figures matched in another format were tested against another session's results:
+3 matched there too, so about 1 in 20 such matches may be coincidence. Of the 23 worked-out
+figures in the count's hand-labelled sample, 16 were right when checked against the session's
+results, 5 could not be confirmed quickly, and 2 were one wrong conversion: a node's
+`65701196Ki` written as "65GB", which is 67.3 GB. The format rule rejects that one.
 
 **What it costs:** in the retro's offline comparison of 90 revised answers, the revision turn
 gained no diagnoses and lost two, both on a dropped figure; 7 of its 12 lost checklist items were
@@ -94,16 +116,18 @@ cause items ([retro](../docs/journal/2026-12-30-016-retro.md#the-revision-turn-m
 - The reader sees each quote in the Evidence block, and every note, for a quote or a fact, ends
   with a source they can check themselves: the object read, what was read and when, never the
   agent's own result number.
-- A figure that a cited fact or a cited quote states passes the figures check.
-- The revision turn stops asking for correct figures to be dropped when the fact or result that
-  states them is in the session: it names them.
+- A figure passes the figures check when a cited fact or quote states it, whole (a timestamp is one
+  figure, not three), or in another unit or format, or when it is worked out from figures in its
+  own sentence that pass.
+- The revision turn stops asking for correct figures to be dropped when the session holds their
+  source: it names the fact, or offers the line to quote.
 - Nothing else changes: facts, their derivers, the knowledge base's ranking and the other checks
   stay as they are.
 
 **Out of scope:**
-- figures the agent works out (ages, conversions, durations, percentages): a quarter of the
-  dropped figures. They stay flagged for now
-  ([§3.4](#34-figures-the-agent-works-out));
+- figures no session result or fact can source: worked out from the agent's own scripts,
+  general knowledge, or approximations with no stated inputs
+  ([§3.5](#35-figures-no-check-can-source));
 - claims with no figure in them ([#85](https://github.com/BenedatLLC/k8srca/issues/85) covers
   leader words);
 - the architecture wiki as evidence ([#86](https://github.com/BenedatLLC/k8srca/issues/86)).
@@ -185,64 +209,99 @@ so a reader can read the same thing again with their own tools:
 - **Any other tool** gets a generic description: its name with its arguments, such as
   `get_service_summaries(namespace=default)`. Nothing is left as a bare number, and a new tool
   needs no code to be described, only to be described well.
+- **Arguments are printed as the agent wrote them,** search patterns and Prometheus queries
+  included. Across 4,911 archived calls, 21% carry free text (`grep`, `pattern`, `promql`,
+  `match`), and those are the calls a reader cannot rerun without it. Why this sends nothing new
+  out is in [§3.7](#37-how-it-keeps-the-constitution).
 - **The time** is in UTC, to the minute, so a reader comparing with a later read knows what may
   have changed since.
 - **A fact the agent recorded** reads "the agent's reading of" followed by the same description
   of the result it read.
 
-### 3.3 Revision findings that say where the figure is
+### 3.3 Figures read whole, in another format, or worked out
 
-When a figure is flagged, the host looks for it before writing the finding, and names what it
-finds:
-- **in a fact the answer did not cite:** "9999 is stated by F14: cite it" (16% of dropped figures);
-- **in a result:** "9999 is in result 12: quote the line, as [R12: "..."]", with the line it found,
-  shortened to the quote limit (29% of dropped figures in the simulation of [§1](#1-problem));
-- **in neither:** today's finding.
+Today's check splits numbers: `23:13:57` is checked as `23`, `13` and `57`, and `3d20h` as `3d`
+and `20h`. In the count, 77 of the figures with no source were such pieces. And a figure the agent
+restates in a reader's units, such as `PT10M53S` as "about 11 minutes", is in no fact as written.
+The check gains three rules, each general to every tool:
 
-A figure of one or two digits is looked up in facts only: in results it matches too much to point
-at. This part changes only the text of a finding the agent already receives; it serves every
-scenario. The findings go to the agent, so they keep its numbering; only what the reader sees
-changes ([§3.2](#32-what-the-reader-sees-and-where-each-note-says-it-came-from)).
+1. **A timestamp, date or duration is one figure.** It passes when a cited fact or quote contains
+   it, as the same time (`23:13:57` matches `2026-10-31T23:13:57.893Z`) or, for a duration, as
+   the same length to its smallest unit.
+2. **The same value in another unit or format passes.** Values in cited facts and quotes are read
+   in their standard forms: Kubernetes quantities (`Ki`, `Mi`, `Gi`, `m`), ISO 8601 durations,
+   milliseconds. A figure with a unit passes when it equals one of them, rounded to the figure's
+   own precision; with a word such as "about" or "~" before it, within 5%; with "+" after it
+   ("7900+"), when the value is at least the figure.
+3. **A share, ratio or span worked out in its own sentence passes,** when its inputs are in the
+   sentence and pass themselves: "513 of 517 (99.2%)", "from 23:12:52 to 23:20:25, about 7.5
+   minutes". The host recomputes it, rounded to the figure's precision.
 
-### 3.4 Figures the agent works out
+Rules 1 and 2 read the tools' standard formats; rule 3 is arithmetic. None interprets what a
+result means, so they fit [P11](../docs/constitution.md#p11-fix-the-class-of-failure-not-the-instance).
+Rule 3 also makes the agent show its inputs, which a reader can check.
 
-A figure the agent works out from what it read (a 7.5-minute window from two timestamps, 1433Mi
-written as 1.4Gi, a share of requests) is in no fact or result, so the figures check flags it. In
-the count these were about a quarter of the dropped figures, and none in the sample of 30 looked
-wrong. The check exists for them all the same: in [design 010's measurements](010-facts-and-short-answers.md#1-why-what-the-measurements-showed), 55% of the agent's
-unsupported claims were counts and time spans derived by hand, and some were wrong. The choices:
+### 3.4 Revision findings that say where the figure is
 
-- **(a) Leave them flagged,** as today. The agent rewords ("about eight minutes") or drops the
-  figure. No new code; worked-out figures keep getting lost.
-- **(b) Check common kinds of derivation in code,** when the sentence cites its inputs: a duration
-  between two cited timestamps, a unit conversion, a ratio or share of cited counts. These are
-  generic arithmetic, not any scenario's, so they fit
-  [P11](../docs/constitution.md#p11-fix-the-class-of-failure-not-the-instance), and the sample
-  suggests they cover most worked-out figures. But it is code written in advance, with its own
-  rules about rounding and which inputs count.
+When a figure is still flagged, the host looks for its source before writing the finding, and names
+what it finds:
+- **a fact the answer did not cite:** "9999 is stated by F14: cite it";
+- **a line in a result:** "9999 is in result 12: quote the line, as [R12: "..."]", with the line,
+  cut to the quote limit around the figure;
+- **a value in another format, or a whole timestamp,** in a fact or result: the finding names it
+  the same way, so the agent can cite it;
+- **nothing:** today's finding.
+
+Two rules keep the lookup from pointing at the wrong line, both from the hand check in
+[§1](#1-problem):
+- among lines that contain the figure, the one sharing most words with the figure's sentence is
+  offered, so a `200` in a sentence about `POST /api/checkout` is matched to a checkout line;
+- a figure with a unit is not looked up by its number alone, so `100%` is never matched to an
+  address starting `100.`; a plural such as `500s` is looked up as `500`.
+
+A figure of one or two digits with no unit is looked up in facts only: in results it matches too
+much. This part changes only the text of a finding the agent already receives. The findings go to
+the agent, so they keep its numbering; only what the reader sees changes
+([§3.2](#32-what-the-reader-sees-and-where-each-note-says-it-came-from)).
+
+### 3.5 Figures no check can source
+
+In the simulation, 36% of the dropped figures still have no source. Most were worked out from
+inputs no result holds: counts from the agent's own scripts over a log (9,183 requests), general
+knowledge (exit 137, the port range), and approximations whose inputs the sentence does not state.
+The choices that were weighed:
+
+- **(a) Leave all worked-out figures flagged.** No new code; the figures keep getting lost.
+- **(b) Check the common derivations in code:** read values in other formats, and recompute
+  shares, ratios and spans from their inputs. Now [§3.3](#33-figures-read-whole-in-another-format-or-worked-out)'s rules 2 and 3.
 - **(c) Let a figure pass when its sentence cites evidence,** and leave whether it is right to the
-  light reviewer model, which is built but off ([010 §6](010-facts-and-short-answers.md#6-the-knowledge-base-and-the-light-reviewer)). The most flexible; it gives up the
-  mechanical guarantee 010 wanted.
+  light reviewer model, which is built but off ([010 §6](010-facts-and-short-answers.md#6-the-knowledge-base-and-the-light-reviewer)).
+  It gives up the mechanical guarantee 010 wanted. Not chosen.
+- **(d) Save the agent's own script output as numbered results,** so a count it computed can be
+  quoted. It would show what the script printed, not that the script was right. Not in this design;
+  step 2's count of what remains says whether it is worth one.
 
-**Decision (owner, 2027-01-01):** start with (a). Build the rest of 017, measure it, and count and
-sample the worked-out figures that remain flagged in step 2 ([§6](#6-how-we-will-know-it-worked)); then decide whether (b) is worth a
-design of its own.
+**Decision (owner, 2027-01-01):** build (b) in this design, not after it: the count shows it
+raises the figures with a source from 45% to 64%, and a second design, review and evaluation for
+it would cost more than doing it now. This replaces the earlier decision of the same day to start
+with (a).
 
-### 3.5 What the agent is told
+### 3.6 What the agent is told
 
 - **The skill** (`skills/k8s-rca/SKILL.md`), in the Facts section: a result can be quoted, with
   the form and one example. In the answer section, "a figure in the prose must be in a fact it
-  cites" becomes "in a fact or a quote it cites".
+  cites" becomes "in a fact or a quote it cites, or worked out in the same sentence from figures
+  that are", with one example ("513 of 517 requests (99.2%)").
 - **The investigator** (`agents/k8s-investigator.system.md`) already quotes log lines exactly;
   it is asked to give the result number with each quote, so the coordinator can cite it.
 
-That is two short passages and one sentence. 016 showed that lines about how to cite can change
+That is two short passages and two sentences. 016 showed that lines about how to cite can change
 how the agent collects evidence: in [plan 016's step 4](../plans/016-citation-coverage.md#step-4--the-scenario-suite-at-n3-as-a-regression-guard), its two citation paragraphs cut the sessions that recorded a fact
 of their own from 8 of 9 to 3 of 9. Quotes could do the same, since a quote is easier than
 recording a fact, and the knowledge base's ranking (`kb_query.py open`) reads facts, not quotes.
 The plan measures that ([§6](#6-how-we-will-know-it-worked)).
 
-### 3.6 How it keeps the constitution
+### 3.7 How it keeps the constitution
 
 - **[A5](../docs/constitution.md#a5-code-states-the-facts-the-model-judges)** says code states the facts and the model judges, enforced by "every figure in the prose
   appears in a cited fact". A quote is not a fact: code does not interpret it, it only checks that
@@ -273,9 +332,17 @@ The plan measures that ([§6](#6-how-we-will-know-it-worked)).
   names a check the code does not make.
 - **Read-only, credentials, what leaves:** unchanged. Quotes come from results the session already
   received, after the MCP server's redaction; the note posts to the same thread as today's answer.
+  A source description prints the call's arguments, which are not redacted, but the agent wrote
+  them from what it had already seen (the question, and redacted results), and anything it can put
+  in an argument it can already write in its answer, which is posted as written. So the notes open
+  no new path. [A6](../docs/constitution.md#a6-optional-services-are-off-by-default-and-text-is-redacted-before-it-leaves)
+  covers data sent to services beyond the Anthropic API; the answer in the thread that asked is
+  the product's own output. Whether every posted answer should be redacted before it is sent is a
+  question for all answers, not this design: it is recorded on
+  [#66](https://github.com/BenedatLLC/k8srca/issues/66).
 - **Tests:** hermetic, on synthetic results and facts, as render's tests are today.
 
-### 3.7 Data flow
+### 3.8 Data flow
 
 ```mermaid
 sequenceDiagram
@@ -302,7 +369,7 @@ other three options, then two that came up while writing this design.
 1. **Accept a figure found in any result the session read, with no quote**
    ([#87](https://github.com/BenedatLLC/k8srca/issues/87)'s option 2). No prompt change at all. Not chosen: the reader sees no source, and
    a figure can appear in a result with another meaning (21% of dropped figures are one or two
-   digits). [§3.3](#33-revision-findings-that-say-where-the-figure-is) keeps its useful part: the
+   digits). [§3.4](#34-revision-findings-that-say-where-the-figure-is) keeps its useful part: the
    host looks the figure up, and asks for a quote.
 2. **Free-form facts of the agent's own** ([#87](https://github.com/BenedatLLC/k8srca/issues/87)'s option 3), with the knowledge-base key
    optional. Keeps one kind of evidence, but it is a separate step before the answer, and how often
@@ -328,7 +395,7 @@ other three options, then two that came up while writing this design.
   quotes, and each note ends with the source described in [§3.2](#32-what-the-reader-sees-and-where-each-note-says-it-came-from) instead of a tool name or "result
   n". **[Design 001 §7.2](001-architecture.md#72-a-turn)** and the **[glossary](../docs/glossary.md)** ("Fact marker", and a new "Quote marker") to
   match.
-- **Constitution [A5](../docs/constitution.md#a5-code-states-the-facts-the-model-judges):** amended as in [§3.6](#36-how-it-keeps-the-constitution).
+- **Constitution [A5](../docs/constitution.md#a5-code-states-the-facts-the-model-judges):** amended as in [§3.7](#37-how-it-keeps-the-constitution).
 - **The measuring instrument:** unchanged. The checklist grader reads the rendered answer, in which
   quotes appear as notes, as fact notes do; its separate list of cited facts is left as it is.
 - **Upstream:** nothing.
@@ -337,29 +404,65 @@ other three options, then two that came up while writing this design.
 
 In outline; the plan gives each step's five fields.
 
-1. **Offline, no cost.** Build the check, the rendering and the lookup, with unit tests. Run the
-   built lookup over the archive's flagged figures: it should name a source for the same 45% the
-   simulation did ([§1](#1-problem)), within a few figures. A large gap means the built lookup
-   differs from the one this design was sized on, and stops the step until it is explained.
-2. **Live, the scenario suite at n=3** (about $17 of sessions and $3 of grading), against the
-   2026-12-29 baseline:
-   - **Target:** the share of flagged figures dropped falls from 84% in the baseline to at most
-     half that; no diagnosis is lost to a dropped figure that a result states.
+1. **Offline, no cost.** Build the quote check, the three rules of
+   [§3.3](#33-figures-read-whole-in-another-format-or-worked-out), the rendering and the lookup,
+   with unit tests. Run the built code over the archive's flagged figures: it should find a source
+   for the same 64% the simulation did ([§1](#1-problem)), within a few figures. A large gap means
+   the built code differs from what this design was sized on, and stops the step until it is
+   explained. Before step 2, grade the first drafts of the 2026-12-29 baseline's 45 answers, as
+   the [retro](../docs/journal/2026-12-30-016-retro.md#the-revision-turn-measured-offline) did, so
+   the revision turn's losses on the baseline are known (about $3).
+2. **Live, the scenario suite at n=3** (about $17 of sessions and $3 of grading, plus about $3 to
+   grade the new drafts), against the 2026-12-29 baseline:
+   - **Target, what the reader gets:** the revision turn loses fewer cause items and diagnoses
+     than on the baseline, measured by grading each first draft and its final answer; at most half
+     the baseline's cause items lost.
+   - **Target, figures:** of the flagged figures that a fact, a quote or a rule of §3.3 can source,
+     at least 80% are kept; across all flagged figures, the share dropped falls from 84% to at most
+     45% (if every sourceable figure were kept it would be 32%).
    - **Guard:** no scenario regresses under the usual rule.
-   - **Worked-out figures:** count the flagged figures that remain and are in no fact or result,
-     and label a sample, to decide on choice (b) in [§3.4](#34-figures-the-agent-works-out).
+   - **What remains:** count the flagged figures that still have no source and label a sample, to
+     decide on choice (d) in [§3.5](#35-figures-no-check-can-source).
    - **Side effects:** sessions that record a fact of their own (19 of 45 in the baseline), answer
-     length, tool calls and cost per session stay within the baseline's spread.
+     length, tool calls and cost per session stay within the baseline's spread; the plan fixes the
+     bounds before the step.
    - **Stop:** a side effect outside its bound, as in [plan 016's step 4](../plans/016-citation-coverage.md#step-4--the-scenario-suite-at-n3-as-a-regression-guard), stops the step for the owner's
      decision before anything else changes.
 
 ## 7. Open questions
 
 - [ ] **[A5](../docs/constitution.md#a5-code-states-the-facts-the-model-judges)'s amendment:** both developers agreed to change A5 (owner, 2027-01-01). Its wording,
-  proposed in [§3.6](#36-how-it-keeps-the-constitution), is for the owner to confirm.
+  proposed in [§3.7](#37-how-it-keeps-the-constitution), is for the owner to confirm.
 - [ ] **The quote limits** (4 to 160 characters): fixed in the plan before step 1 ([§6](#6-how-we-will-know-it-worked)). Owner.
-- [x] **Figures the agent works out:** start with choice (a), leaving them flagged; decide on (b)
-  after step 2 (owner, 2027-01-01; [§3.4](#34-figures-the-agent-works-out)).
+- [x] **Figures the agent works out:** checked in this design, as [§3.3](#33-figures-read-whole-in-another-format-or-worked-out)'s rules 2 and 3
+  (owner, 2027-01-01; [§3.5](#35-figures-no-check-can-source)).
 - [ ] **Follow-up turns:** the orchestrator checks every turn's answer; a quote on a follow-up names
   a result from an earlier turn. Results are numbered across turns, so it should work as facts do;
   the plan's e2e check confirms it. Author.
+
+---
+
+## Appendix: answers to the adversarial review
+
+The adversarial review is [#93](https://github.com/BenedatLLC/k8srca/issues/93), by a fresh Codex
+session that read the evidence before the design. The owner's answers (2027-01-01):
+
+1. **Source descriptions create an unredacted outbound path.** Rejected, with the reason in
+   [§3.7](#37-how-it-keeps-the-constitution): the arguments are written by the agent from what it
+   has already seen, and the answer it could write them into is posted as written, so the notes
+   open no new path. A fixed list of safe fields was also weighed and rejected: 21% of archived
+   calls carry free text (a search pattern or a Prometheus query), and those are the calls a
+   reader cannot rerun without it. Whether every posted answer should be redacted is recorded on
+   [#66](https://github.com/BenedatLLC/k8srca/issues/66).
+2. **The success target is above the lookup's ceiling.** Taken. The ceiling was measured on the
+   baseline itself, and §3.3's rules raised it: 42 of the baseline's 68 dropped figures now have a
+   source, so the target is set against what can be sourced (80% of it kept), with the overall
+   drop share at most 45% ([§6](#6-how-we-will-know-it-worked)).
+3. **A source found is not a source that supports the claim.** Taken. Thirty offered quotes were
+   labelled by hand against their sentences: 27 backed them, and two rules now exclude the other
+   three ([§3.4](#34-revision-findings-that-say-where-the-figure-is)). The primary target is now
+   cause items and diagnoses kept through the revision turn, with the figures secondary.
+4. **The design leaves a large measured class for later.** Taken, in larger form than the review
+   asked: the owner chose to check the common derivations in this design
+   ([§3.3](#33-figures-read-whole-in-another-format-or-worked-out), [§3.5](#35-figures-no-check-can-source)).
+   What still has no source is counted in step 2.
