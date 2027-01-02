@@ -34,6 +34,10 @@ text as written, 4 to 200 characters, one per marker:
 checkout connects to kafka:9999 [R12: "dial tcp kafka:9999: connect: connection refused"]
 ```
 
+A quote does not reach the knowledge base: a reading that `open` or a cause's
+claim turns on still needs recording with `fact`, below, even when you also
+quote its line.
+
 `kb_query.py facts` lists every fact so far, including those from the
 investigator's calls (`--workload ad` for one workload).
 

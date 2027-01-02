@@ -360,10 +360,16 @@ with (a).
   [§4](#4-alternatives-considered)'s 6 and 7). In the answer section, "a figure in the prose must be in a fact it
   cites" becomes "in a fact or a quote it cites, or worked out in the same sentence from figures
   that are", with one example ("513 of 517 requests (99.2%)").
+- **A quote does not feed the knowledge base** (added after step 2's pilot, owner, 2027-01-02):
+  after the rule, "A quote does not reach the knowledge base: a reading that `open` or a cause's
+  claim turns on still needs recording with `fact`, below, even when you also quote its line."
+  In the pilot without it, no session recorded a fact of its own (0 of 12), and offline, without
+  the agent's facts `open`'s leading cause changes in 98 of 109 archived sessions
+  ([step 2 journal](../docs/journal/2027-01-02-017-step2.md)).
 - **The investigator** (`agents/k8s-investigator.system.md`) already quotes log lines exactly;
   it is asked to give the result number with each quote, so the coordinator can cite it.
 
-That is two short passages and three sentences. 016 showed that lines about how to cite can change
+That is two short passages and four sentences. 016 showed that lines about how to cite can change
 how the agent collects evidence: in [plan 016's step 4](../plans/016-citation-coverage.md#step-4--the-scenario-suite-at-n3-as-a-regression-guard), its two citation paragraphs cut the sessions that recorded a fact
 of their own from 8 of 9 to 3 of 9. Quotes could do the same, since a quote is easier than
 recording a fact, and the knowledge base's ranking (`kb_query.py open`) reads facts, not quotes.

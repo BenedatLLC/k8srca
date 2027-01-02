@@ -2,6 +2,7 @@
 figures check's rules, the lookup, source notes with secrets masked, and the
 working marker. All on synthetic results and facts."""
 
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -76,6 +77,16 @@ def test_the_quote_ends_at_the_first_closing_mark(tmp_path):
     # A quote cannot hold "]: the marker ends there.
     cut = render('x [R2: "msg="]dial tcp"].', [], load(ws))
     assert cut.quotes[0].text == "msg="
+
+
+def test_a_quote_of_json_escaped_text_prints_without_its_escapes(tmp_path):
+    rec = EvidenceRecord(tmp_path, "sesn_1")
+    line = '"POST /api/checkout HTTP/1.1" 504 UT response_timeout'
+    rec.write("k8s_get_log_pattern_summary", {"namespace": "otel-demo", "pod_name": "fp"},
+              _result(text=json.dumps({"samples": [line]}, indent=2)))
+    escaped = line.replace('"', '\\"')
+    text = render_workspace(f'it times out [R1: "{escaped}"].', tmp_path)
+    assert f'[1] "{line}" (' in text
 
 
 def test_a_quote_is_checked_against_the_structured_content_too(tmp_path):

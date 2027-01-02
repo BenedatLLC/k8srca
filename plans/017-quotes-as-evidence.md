@@ -161,12 +161,12 @@ of it is seen by an agent until step 2.
 The pilot runs itbench-24, itbench-31 and itbench-80, twice each with the marker's sentence and
 twice without. Fact recording and revision turns are counted and recorded, and judged in step 3.
 
-- [ ] The baseline's 45 first drafts graded once each against their checklists, as the
+- [x] The baseline's 45 first drafts graded once each against their checklists, as the
   [retro](../docs/journal/2026-12-30-016-retro.md#the-revision-turn-measured-offline) did: cause items and diagnoses lost between draft and final
-- [ ] The pilot: 12 runs, the markers written, malformed and evaluated, in the journal
-- [ ] One run of the end-to-end test (`K8SRCA_TEST_LIVE=1 uv run pytest tests/test_e2e_slack.py`),
+- [x] The pilot: 12 runs, the markers written, malformed and evaluated, in the journal
+- [x] One run of the end-to-end test (`K8SRCA_TEST_LIVE=1 uv run pytest tests/test_e2e_slack.py`),
   its follow-up answers read for quotes ([design §7](../designs/017-quotes-as-evidence.md#7-open-questions)'s open question)
-- [ ] The marker kept or removed, recorded in the results table
+- [x] The marker kept or removed, recorded in the results table
 
 ## Step 3 — The scenario suite at n=3, against the 2026-12-29 baseline
 
@@ -199,9 +199,19 @@ then `uv run k8srca scenario compare F`, read with the regression rule
 | Step | Plan | Outcome | Decision |
 | --- | --- | --- | --- |
 | 1 | Built code names a source for 363 of 564 dropped figures, within 10 | 370 of 564, and 46 of 68 on the baseline (42 planned); the remaining differences from the simulation are deliberate ([journal](../docs/journal/2027-01-02-017-step1.md)) | |
-| 2 | Drafts graded; marker kept if used and checkable; follow-up quotes resolve | | |
+| 2 | Drafts graded; marker kept if used and checkable; follow-up quotes resolve | Drafts: the retro's grading reused; 1 cause item and 1 diagnosis lost at revision, under 6, so step 3's primary target is a judgment. Marker written in about 1 of 4 answers that needed it (rule: half), so removed. End-to-end: 13 passed; no follow-up quoted a result, so the open question is answered only by the unit test. About $8.50 ([journal](../docs/journal/2027-01-02-017-step2.md)) | Marker removed; `closed_world` skips quote notes; the knowledge-base sentence added (checkpoint below) |
 | 3 | Fewer cause items lost at revision; figures targets; no regression; side effects within bounds | | |
 
 ### Checkpoints
 
-None yet.
+**Step 2, after the pilot (owner, 2027-01-02).** The pilot found two things outside step 2's
+questions ([journal](../docs/journal/2027-01-02-017-step2.md)):
+- quotes of access-log lines carry request ids that the `closed_world` check failed as invented
+  (4 of 12 runs). **Decided:** the check no longer reads the text of quote notes, which the host
+  has checked word for word; an instrument change made before step 3, with a test.
+- no session recorded a fact of its own (0 of 12; the bound for step 3 is 13 of 45). **Decided:**
+  check offline whether those facts matter before changing the bound. They do: without them
+  `kb_query.py open`'s leader changes in 98 of 109 archived sessions (15 of 17 on the baseline).
+  The bound stands. **Decided:** add to the skill that a quote does not reach the knowledge base
+  (design §3.6), piloted on jvm-oom-with-metrics, liveness-probe-wrong-port and itbench-24 twice
+  each: 3 of 6 sessions recorded a fact of their own (7 of 9 on the baseline), 6 of 6 diagnosed.

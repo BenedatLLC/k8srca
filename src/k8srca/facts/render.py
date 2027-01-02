@@ -20,6 +20,7 @@ numbering.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 
@@ -219,6 +220,19 @@ def _source(f: Fact, results: dict[int, Result] | None = None) -> str:
     return describe(tool, args, f.source.get("at") or (r.at if r else None))
 
 
+def _readable(quote: str, r: Result) -> str:
+    """A quote as a reader should see it: one the agent took from JSON text with
+    its escapes (`\\"POST ...\\"`) is printed without them, when the result holds
+    that form too (a JSON result's string values)."""
+    if "\\" not in quote:
+        return quote
+    try:
+        plain = json.loads(f'"{quote}"')
+    except ValueError:
+        return quote
+    return plain if isinstance(plain, str) and r.contains(plain) else quote
+
+
 def check_quote(n: int, text: str, results: dict[int, Result]) -> str | None:
     """Why a quote does not count, or None when it is in the result it names."""
     q = squash(text)
@@ -356,7 +370,7 @@ def render(answer: str, facts: list[Fact], results: dict[int, Result] | None = N
             return f"[{i}] {f.statement} ({_source(f, results)})"
         if key[0] == "R":
             r = results[key[1]]
-            return f'[{i}] "{key[2]}" ({describe(r.tool, r.arguments, r.at)})'
+            return f'[{i}] "{_readable(key[2], r)}" ({describe(r.tool, r.arguments, r.at)})'
         body = WORKING.fullmatch(key[1]).group(1)
         shown = re.sub(r"F\d+", lambda m: f"[{order.index(m.group(0)) + 1}]"
                        if m.group(0) in order else m.group(0), body)

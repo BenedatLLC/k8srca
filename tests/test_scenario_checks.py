@@ -60,6 +60,19 @@ class TestClosedWorld:
         """Answers abbreviate long generated names; that is not invention."""
         assert checks.closed_world("Pod ad-5547bd5bd9-v6 is looping.", CAPTURE).passed
 
+    def test_a_checked_quote_in_the_evidence_block_is_not_read(self):
+        """Design 017: the host prints a quote only after checking it against the
+        result, so an id inside it (an Envoy request id) is no invented object.
+        The prose, and the note's own source, are still read."""
+        quote = ('[2] "POST /api/checkout HTTP/1.1" 500 "109d66c5-fd4d-9fe4-b5b8-a55d98f4a007"" '
+                 "(logs of otel-demo/frontend-proxy, read 01:35 UTC)")
+        answer = f"Checkout fails [1][2].\n\n*Evidence*\n[1] ad: 0 of 1 ready (x)\n{quote}"
+        assert checks.closed_world(answer, CAPTURE).passed
+        invented = f"Pod ad-7fd9c4b8x2-q4t7z fails [2].\n\n*Evidence*\n{quote}"
+        assert not checks.closed_world(invented, CAPTURE).passed
+        in_prose = "It logged 109d66c5-fd4d-9fe4-b5b8-a55d98f4a007 [2]."
+        assert not checks.closed_world(in_prose, CAPTURE).passed
+
     def test_a_shortened_name_with_an_invented_hash_is_caught(self):
         assert not checks.closed_world("Pod ad-99zz7bd5bd9 is looping.", CAPTURE).passed
 

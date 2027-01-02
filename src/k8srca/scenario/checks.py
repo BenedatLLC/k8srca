@@ -114,8 +114,31 @@ def capture_entities(capture: dict) -> dict[str, set[str]]:
     return out
 
 
+#: A quote's note in the Evidence block the host renders (design 017 §3.2):
+#: `[2] "dial tcp kafka:9999: ..." (logs of default/checkout, ...)`.
+_QUOTE_NOTE = re.compile(r'^(\[\d+\] )"(.*)"( \(.*\))$')
+
+
+def without_quotes(answer: str) -> str:
+    """The answer with the text of each quote note in its Evidence block taken out.
+
+    The host prints a quote only after checking it word for word against the
+    tool result it names, so it cannot name an invented object; but a quoted
+    log line carries ids that are no object in the capture (an Envoy request
+    id), which `closed_world` would fail as fabricated. Owner's decision,
+    2027-01-02, recorded in plan 017's step 2 checkpoint."""
+    head, sep, notes = answer.partition("\n*Evidence*\n")
+    if not sep:
+        return answer
+    lines = [_QUOTE_NOTE.sub(r'\1""\3', line) for line in notes.splitlines()]
+    return head + sep + "\n".join(lines)
+
+
 def closed_world(answer: str, capture: dict) -> CheckResult:
-    """Fail on any entity the answer names that the capture does not contain."""
+    """Fail on any entity the answer names that the capture does not contain.
+    Text quoted from a tool result, in the Evidence block, is not read
+    (`without_quotes`)."""
+    answer = without_quotes(answer)
     result = CheckResult()
     known = capture_entities(capture)
     all_names = set().union(*known.values())
