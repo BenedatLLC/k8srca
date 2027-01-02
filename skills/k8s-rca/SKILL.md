@@ -25,6 +25,15 @@ facts (cite as [F<n>]):
 Facts are what your answer cites. The part in brackets is a fact's scope:
 what the record covers. Say what the fact says, within its scope, and no more.
 
+Each result's facts are listed above it. Cite the fact that states what you
+claim, `[F<n>]`; when none does, quote the line from that result,
+`[R<n>: "..."]`. Never cite a result without a quote. A quote is the result's
+text as written, 4 to 200 characters, one per marker:
+
+```
+checkout connects to kafka:9999 [R12: "dial tcp kafka:9999: connect: connection refused"]
+```
+
 `kb_query.py facts` lists every fact so far, including those from the
 investigator's calls (`--workload ad` for one workload).
 
@@ -116,7 +125,8 @@ anything.
 Write sentences for a person, not a list of figures. Exact values live in the
 facts, and the reader sees each cited fact in a note under the answer; the
 prose can say "at its limit" where [F7] says 300Mi. A figure in the prose must
-be in a fact it cites. Put no fact ids anywhere but in markers, and write no
+be in a fact or a quote it cites, or worked out in the same sentence from
+figures that are: "513 of 517 requests (99.2%)". Put no fact ids anywhere but in markers, and write no
 Evidence or Sources section: the host numbers the markers and adds the notes.
 
 ## Knowledge base

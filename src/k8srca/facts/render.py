@@ -8,6 +8,14 @@ id.
 
 The checks of §5.2 run on the same parse: every marker resolves, the prose is
 within the length limit, and every number in the prose is in a fact it cites.
+
+Design 017 adds two markers. A quote, `[R12: "dial tcp kafka:9999: ..."]`,
+names a tool result and quotes it; the host checks the quote word for word
+against the saved result and prints it as a note. A working, `[= F6 - F14]`,
+shows the arithmetic behind the figure before it; the host evaluates it from
+the facts and quotes it names. Each note ends with where its evidence came
+from in words a reader can check (`sources.describe`), not the agent's own
+numbering.
 """
 
 from __future__ import annotations
@@ -15,7 +23,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from . import figures as fig
 from .model import Fact
+from .results import Result, squash
+from .sources import describe
 
 #: `[F7]`, and `[F7, F9]` or `[F7][F9]` for several.
 MARKER = re.compile(r"\[(F\d+(?:\s*,\s*F\d+)*)\]")
@@ -35,6 +46,17 @@ NEAR_MARKER = re.compile(r"\[F\d+(?![\d\w])[^\[\]\n]*\]")
 _DASH = "-\u2010\u2011\u2012\u2013"  # a hyphen, a non-breaking one, a figure or an en dash
 _ITEM = rf"F\d+(?:\s*[{_DASH}]\s*F?\d+)?"
 ID_LIST = re.compile(rf"\[\s*({_ITEM}(?:\s*[,/]\s*{_ITEM})*)\s*\]")
+
+#: A quote from a tool result (017 §3.1): `[R12: "..."]`. It ends at the first
+#: `"]`; a `"` before that is part of the quote, with no escaping.
+QUOTE = re.compile(r'\[R(\d+):\s*"([^\n]*?)"\]')
+#: A bracket that starts like a quote marker but is not one: `[R12]`, a result
+#: cited with no quote, or `[R12: dial tcp ...]` without quote marks.
+NEAR_QUOTE = re.compile(r"\[R\d+(?![\d\w])[^\[\]\n]*\]")
+#: A working (017 §3.5, choice e): `[= F6 - F14]`, evaluated by the host.
+WORKING = re.compile(r"\[=\s*([^\[\]\n]+?)\s*\]")
+#: Quote length, after whitespace is made single (plan 017, "Fixed before step 1").
+QUOTE_MIN, QUOTE_MAX = 4, 200
 
 #: The most ids a range may name and still be read as a citation (design 016
 #: §3.2; plan 016, "Fixed before step 1"): the longest range read as a real
@@ -62,31 +84,6 @@ _NUMBER = re.compile(r"(?<![\w.\-/])(\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.
 #: A comma between a digit and a group of three: dropped on both sides, so
 #: "10,000" in the prose matches "10000" in a fact, and the reverse.
 _SEPARATOR = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
-
-
-@dataclass
-class Rendered:
-    #: What is posted: numbered notes in the prose, the Evidence block below.
-    text: str
-    #: The prose with numbered notes, without the Evidence block.
-    prose: str
-    #: The facts cited, in note order.
-    cited: list[Fact] = field(default_factory=list)
-    #: Markers naming no fact in the log.
-    unresolved: list[str] = field(default_factory=list)
-    #: Brackets that start like a marker but are not in its form (NEAR_MARKER).
-    malformed: list[str] = field(default_factory=list)
-
-    @property
-    def words(self) -> int:
-        return len(MARKER.sub("", self.prose).split())
-
-
-def _source(f: Fact) -> str:
-    if f.by == "agent":
-        n = f.source.get("n")
-        return "the agent's reading" + (f" of result {n}" if n is not None else "")
-    return f.source.get("tool") or "tool result"
 
 
 def _ids(item: str) -> list[str] | None:
@@ -139,46 +136,240 @@ def malformed_markers(answer: str) -> list[str]:
     return out
 
 
-def render(answer: str, facts: list[Fact]) -> Rendered:
-    """Number the markers in `answer` against `facts`, and append the notes.
+@dataclass
+class Quote:
+    """One quote marker, as checked."""
+    marker: str
+    n: int
+    text: str
+    #: Why it does not count, or None when it is in its result.
+    problem: str | None = None
 
-    Lists and short ranges are read first (`normalise`). A malformed marker
-    is reported in `malformed` and left in the text as written (NEAR_MARKER
-    says why); when one holds a claim, a line under the notes says it was not
-    checked (NOT_CHECKED)."""
+
+@dataclass
+class Working:
+    """One working marker and the figure before it, as evaluated."""
+    marker: str
+    expr: str
+    #: The figure it works out: the last one before it in its sentence.
+    figure: str | None = None
+    values: list[float] = field(default_factory=list)
+    #: "matches", "differs", or why it could not be evaluated.
+    status: str = ""
+
+    @property
+    def evaluated(self) -> bool:
+        return self.status in ("matches", "differs")
+
+
+@dataclass
+class Rendered:
+    #: What is posted: numbered notes in the prose, the Evidence block below.
+    text: str
+    #: The prose with numbered notes, without the Evidence block.
+    prose: str
+    #: The facts cited, in note order.
+    cited: list[Fact] = field(default_factory=list)
+    #: Markers naming no fact in the log.
+    unresolved: list[str] = field(default_factory=list)
+    #: Brackets that start like a marker but are not in its form (NEAR_MARKER,
+    #: NEAR_QUOTE).
+    malformed: list[str] = field(default_factory=list)
+    #: Every quote marker, checked; only those with no problem get a note.
+    quotes: list[Quote] = field(default_factory=list)
+    #: Every working marker, evaluated.
+    workings: list[Working] = field(default_factory=list)
+
+    @property
+    def words(self) -> int:
+        """The prose's words, the notes' numbers left out."""
+        return len(re.sub(r"\[\d+\]", "", strip_markers(self.prose)).split())
+
+    @property
+    def good_quotes(self) -> list[Quote]:
+        return [q for q in self.quotes if q.problem is None]
+
+
+def strip_markers(text: str) -> str:
+    """The prose without fact, quote or working markers: quotes do not count
+    toward the length, as markers do not (017 §3.1)."""
+    return WORKING.sub("", QUOTE.sub("", MARKER.sub("", text)))
+
+
+def _result_words(r: Result | None, n: int | None) -> str | None:
+    return describe(r.tool, r.arguments, r.at) if r is not None else None
+
+
+def _source(f: Fact, results: dict[int, Result] | None = None) -> str:
+    """Where a fact came from, in words a reader can check (017 §3.2)."""
+    results = results or {}
+    n = f.source.get("n")
+    r = results.get(n) if isinstance(n, int) else None
+    if f.by == "agent":
+        words = _result_words(r, n)
+        return "the agent's reading of " + (words or "a tool result")
+    tool = f.source.get("tool") or (r.tool if r else None)
+    if not tool:
+        return "tool result"
+    args = f.source.get("args")
+    if args is None and r is not None:
+        args = r.arguments
+    if args is None:
+        return re.sub(r"^k8s_", "", tool)
+    return describe(tool, args, f.source.get("at") or (r.at if r else None))
+
+
+def check_quote(n: int, text: str, results: dict[int, Result]) -> str | None:
+    """Why a quote does not count, or None when it is in the result it names."""
+    q = squash(text)
+    if n not in results:
+        return f"names no result {n}"
+    if len(q) < QUOTE_MIN:
+        return f"is {len(q)} characters; a quote is {QUOTE_MIN} to {QUOTE_MAX}"
+    if len(q) > QUOTE_MAX:
+        return f"is {len(q)} characters; a quote is {QUOTE_MIN} to {QUOTE_MAX}"
+    if not results[n].contains(q):
+        return f"is not in result {n} as written"
+    return None
+
+
+def malformed_quotes(answer: str) -> list[str]:
+    """Brackets that start like a quote marker but are not one."""
+    rest = QUOTE.sub("", answer)
+    out: list[str] = []
+    for m in NEAR_QUOTE.finditer(rest):
+        if m.group(0) not in out:
+            out.append(m.group(0))
+    return out
+
+
+def _quoted_by_result(quotes: list[Quote]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for q in quotes:
+        if q.problem is None:
+            out.setdefault(f"R{q.n}", []).append(q.text)
+    return out
+
+
+def _workings(answer: str, facts: list[Fact], quotes: list[Quote]) -> list[Working]:
+    """Every working marker, evaluated against the facts and quotes it names."""
+    by_id = {f.id: f for f in facts}
+    quoted = _quoted_by_result(quotes)
+    out = []
+    for line in answer.splitlines():
+        for m in WORKING.finditer(line):
+            w = Working(m.group(0), m.group(1))
+            before = strip_markers(line[:m.start()])
+            sent = fig.sentences(before)[-1][1] if before.strip() else ""
+            found = fig.figures(sent)
+            target = found[-1] if found else None
+            w.figure = target.token if target else None
+            try:
+                tokens = fig.parse_working(w.expr)
+                operands = {}
+                for kind, t in tokens:
+                    if kind != "id":
+                        continue
+                    if t.startswith("F"):
+                        if t not in by_id:
+                            raise fig.WorkingError(f"{t} names no fact")
+                        f = by_id[t]
+                        operands[t] = fig.operand_values(f"{f.statement} {f.scope}")
+                    else:
+                        if t not in quoted:
+                            raise fig.WorkingError(f"{t} is not quoted in the answer")
+                        operands[t] = fig.operand_values(" ".join(quoted[t]))
+                if target is None:
+                    raise fig.WorkingError("no figure before it in its sentence")
+                w.values = fig.evaluate(tokens, operands)
+                if not w.values:
+                    raise fig.WorkingError("it gives no value")
+                w.status = "matches" if fig.matches_working(target, w.values) else "differs"
+            except fig.WorkingError as exc:
+                w.status = str(exc)
+            out.append(w)
+    return out
+
+
+def render(answer: str, facts: list[Fact], results: dict[int, Result] | None = None) -> Rendered:
+    """Number the markers in `answer` against `facts` and `results`, and append
+    the notes.
+
+    Lists and short ranges are read first (`normalise`). A malformed marker is
+    reported in `malformed` and left in the text as written (NEAR_MARKER says
+    why); when one holds a claim, a line under the notes says it was not checked
+    (NOT_CHECKED). A quote that is not in its result, and a working the host
+    cannot evaluate, are dropped, as a marker naming no fact is: posted, they
+    would look checked."""
+    results = results or {}
     answer = normalise(answer)
-    malformed = malformed_markers(answer)
+    malformed = malformed_markers(answer) + malformed_quotes(answer)
     unchecked = f"\n\n{NOT_CHECKED}" if bracket_claims(answer) else ""
     by_id = {f.id: f for f in facts}
-    order: list[str] = []
+    quotes = [Quote(m.group(0), int(m.group(1)), squash(m.group(2)),
+                    check_quote(int(m.group(1)), m.group(2), results))
+              for m in QUOTE.finditer(answer)]
+    workings = _workings(answer, facts, quotes)
+    ok_working = {w.marker for w in workings if w.status == "matches"}
+    #: Note keys in order of first use: a fact id, ("R", n, quote) or ("=", marker).
+    order: list = []
     unresolved: list[str] = []
 
-    def number(m: re.Match) -> str:
-        notes = []
-        for fid in (x.strip() for x in m.group(2).split(",")):
-            if fid not in by_id:
-                if fid not in unresolved:
-                    unresolved.append(fid)
-                continue
-            if fid not in order:
-                order.append(fid)
-            notes.append(f"[{order.index(fid) + 1}]")
-        # A marker that names no fact goes with the space before it: "27 [F1]."
-        # is posted "27.", not "27 .".
-        return m.group(1) + "".join(notes) if notes else ""
+    def note(key) -> str:
+        if key not in order:
+            order.append(key)
+        return f"[{order.index(key) + 1}]"
 
-    prose = re.sub(r"([ \t]*)" + MARKER.pattern, number, answer).rstrip()
-    cited = [by_id[fid] for fid in order]
-    if not cited:
-        return Rendered(prose + unchecked, prose, [], unresolved, malformed)
-    notes = "\n".join(f"[{n}] {f.statement} ({_source(f)})" for n, f in enumerate(cited, 1))
+    def number(m: re.Match) -> str:
+        space, body = m.group(1), m.group(2)
+        notes = []
+        if body.startswith("[F"):
+            for fid in (x.strip() for x in body[1:-1].split(",")):
+                if fid not in by_id:
+                    if fid not in unresolved:
+                        unresolved.append(fid)
+                    continue
+                notes.append(note(fid))
+        elif body.startswith("[R"):
+            q = QUOTE.fullmatch(body)
+            n, text = int(q.group(1)), squash(q.group(2))
+            if check_quote(n, q.group(2), results) is None:
+                notes.append(note(("R", n, text)))
+        elif body in ok_working:
+            for t in re.findall(r"F\d+", body):
+                if t in by_id:
+                    note(t)
+            notes.append(note(("=", body)))
+        # A marker that names nothing goes with the space before it: "27 [F1]."
+        # is posted "27.", not "27 .".
+        return space + "".join(notes) if notes else ""
+
+    pattern = rf"([ \t]*)({MARKER.pattern}|{QUOTE.pattern}|{WORKING.pattern})"
+    prose = re.sub(pattern, number, answer).rstrip()
+    cited = [by_id[k] for k in order if isinstance(k, str)]
+    if not order:
+        return Rendered(prose + unchecked, prose, [], unresolved, malformed, quotes, workings)
+
+    def line(i: int, key) -> str:
+        if isinstance(key, str):
+            f = by_id[key]
+            return f"[{i}] {f.statement} ({_source(f, results)})"
+        if key[0] == "R":
+            r = results[key[1]]
+            return f'[{i}] "{key[2]}" ({describe(r.tool, r.arguments, r.at)})'
+        body = WORKING.fullmatch(key[1]).group(1)
+        shown = re.sub(r"F\d+", lambda m: f"[{order.index(m.group(0)) + 1}]"
+                       if m.group(0) in order else m.group(0), body)
+        return f"[{i}] worked out as {shown}"
+
+    notes = "\n".join(line(i, k) for i, k in enumerate(order, 1))
     return Rendered(f"{prose}\n\n*Evidence*\n{notes}{unchecked}", prose, cited, unresolved,
-                    malformed)
+                    malformed, quotes, workings)
 
 
 def render_workspace(answer: str, workspace) -> str:
-    """The answer as posted, from the session's own facts log; unchanged when
-    the workspace is not on this host.
+    """The answer as posted, from the session's own facts log and saved results;
+    unchanged when the workspace is not on this host.
 
     A workspace that is here but holds no facts is rendered all the same, so a
     marker naming no fact is dropped rather than posted looking cited (#49).
@@ -186,39 +377,67 @@ def render_workspace(answer: str, workspace) -> str:
     from pathlib import Path
 
     from .log import FactLog
+    from .results import load
 
     # No workspace here is not a log of nothing: leave the markers for a reader to see.
     if not Path(workspace).is_dir():
         return answer
     try:
         facts = FactLog(workspace).facts
+        results = load(workspace)
     except OSError:
         return answer
-    return render(answer, facts).text
+    return render(answer, facts, results).text
 
 
-def uncited_numbers(answer: str, facts: list[Fact]) -> list[str]:
-    """Numbers in the prose that no fact the answer cites states.
+def check_figures(answer: str, facts: list[Fact],
+                  results: dict[int, Result] | None = None) -> list[fig.Figure]:
+    """Every figure in the claims, each marked with how it passed (design 017 §3.3).
 
-    Checked against the facts the whole answer cites, not the sentence: "300Mi"
-    passes where any cited fact says 300Mi. A number in a next step, such as a
-    limit to try, is advice and not a claim, so lines under a next-steps heading
-    are not checked.
-    """
+    Checked against the facts and quotes the whole answer cites, not the
+    sentence: "300Mi" passes where any cited fact says 300Mi. A number in a
+    next step, such as a limit to try, is advice and not a claim, so lines
+    under a next-steps heading are not checked."""
     answer = normalise(answer)
-    cited = render(answer, facts).cited
-    said = _SEPARATOR.sub("", " ".join(f"{f.statement} {f.scope}" for f in cited))
-    out = []
-    prose = MARKER.sub("", answer)
-    for line in _claims(prose):
-        for m in _NUMBER.finditer(line):
-            token = m.group(0)
-            if len(m.group(1)) == 1 and not m.group(2):
-                continue
-            figure = m.group(1).replace(",", "")
-            if not re.search(rf"(?<![\d.]){re.escape(figure)}(?![\d])", said):
-                if token not in out:
-                    out.append(token)
+    r = render(answer, facts, results)
+    texts = [f"{f.statement} {f.scope}" for f in r.cited] + [q.text for q in r.good_quotes]
+    said = fig.Said.of(texts)
+    working = {w.marker: w for w in r.workings if w.status == "matches"}
+    out: list[fig.Figure] = []
+    for line in _claims(answer):
+        # A working vouches for the figure before it in its sentence: its index
+        # among the line's figures.
+        vouched: set[int] = set()
+        for m in WORKING.finditer(line):
+            if m.group(0) in working:
+                before = strip_markers(line[:m.start()])
+                sent_start = fig.sentences(before)[-1][0] if before.strip() else 0
+                if fig.figures(before[sent_start:]):
+                    vouched.add(len(fig.figures(before)) - 1)
+        found = fig.figures(strip_markers(line))
+        for f in found:
+            f.passed = fig.direct(f, said)
+        for f in found:
+            if f.passed is None:
+                inputs = [g for g in fig.inputs_of(f.sentence)
+                          if g.token != f.token and fig.direct(g, said)]
+                if fig.worked_out(f, inputs):
+                    f.passed = "worked out"
+        for i in vouched:
+            if i < len(found) and found[i].passed is None:
+                found[i].passed = "working"
+        out += found
+    return out
+
+
+def uncited_numbers(answer: str, facts: list[Fact],
+                    results: dict[int, Result] | None = None) -> list[str]:
+    """Figures in the prose that no fact or quote the answer cites states, and no
+    rule of 017 §3.3 accounts for, as written."""
+    out: list[str] = []
+    for f in check_figures(answer, facts, results):
+        if f.passed is None and f.token not in out:
+            out.append(f.token)
     return out
 
 

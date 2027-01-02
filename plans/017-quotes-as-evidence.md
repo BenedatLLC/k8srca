@@ -4,8 +4,8 @@ title: Quotes from tool results as evidence
 design: designs/017-quotes-as-evidence.md
 owner: Jeff Fischer
 issue: 87             # the design's parent issue; the implementation issue #95 and its step sub-issues sit under it
-status: not started
-last_updated: 2027-01-01
+status: in progress
+last_updated: 2027-01-02
 ---
 
 # Plan 017 — Quotes from tool results as evidence
@@ -132,19 +132,19 @@ The values the design leaves to the plan, fixed here:
 Builds the host code and the agent's lines, with unit tests on synthetic results and facts; none
 of it is seen by an agent until step 2.
 
-- [ ] Quote markers parsed and checked word for word against the result they name, in its text
+- [x] Quote markers parsed and checked word for word against the result they name, in its text
   and structured content, with the closing-`"]` rule
-- [ ] The figures check reads a cited quote; times, dates and durations read whole; rules 2 and 3
-- [ ] The revision turn's findings name the fact, or offer the line, that states a flagged figure
-- [ ] Each note's source described from the saved call: the common tools' descriptions, the
+- [x] The figures check reads a cited quote; times, dates and durations read whole; rules 2 and 3
+- [x] The revision turn's findings name the fact, or offer the line, that states a flagged figure
+- [x] Each note's source described from the saved call: the common tools' descriptions, the
   generic form for any other tool, arguments as written with secrets masked, the time in UTC
-- [ ] The derivation marker, evaluated by the host
-- [ ] The skill's and the investigator's lines ([design §3.6](../designs/017-quotes-as-evidence.md#36-what-the-agent-is-told)), and the marker's
+- [x] The derivation marker, evaluated by the host
+- [x] The skill's and the investigator's lines ([design §3.6](../designs/017-quotes-as-evidence.md#36-what-the-agent-is-told)), and the marker's
   sentence behind a switch for step 2's pilot
-- [ ] Tests: each marker form, the closing-`"]` rule, rules 2 and 3 on figures the simulation
+- [x] Tests: each marker form, the closing-`"]` rule, rules 2 and 3 on figures the simulation
   found, masking with a secret of each kind planted in a Prometheus query and a search pattern,
   a follow-up turn citing a result from an earlier turn
-- [ ] The archive run, with the built code, in the journal
+- [x] The archive run, with the built code, in the journal
 
 ## Step 2 — Small paid checks before the full run
 
@@ -198,7 +198,7 @@ then `uv run k8srca scenario compare F`, read with the regression rule
 
 | Step | Plan | Outcome | Decision |
 | --- | --- | --- | --- |
-| 1 | Built code names a source for 363 of 564 dropped figures, within 10 | | |
+| 1 | Built code names a source for 363 of 564 dropped figures, within 10 | 370 of 564, and 46 of 68 on the baseline (42 planned); the remaining differences from the simulation are deliberate ([journal](../docs/journal/2027-01-02-017-step1.md)) | |
 | 2 | Drafts graded; marker kept if used and checkable; follow-up quotes resolve | | |
 | 3 | Fewer cause items lost at revision; figures targets; no regression; side effects within bounds | | |
 

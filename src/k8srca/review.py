@@ -164,7 +164,7 @@ def completeness(answer: str, workspace: Path) -> Review | None:
 
 
 def answer_problems(answer: str, workspace: Path) -> list[str]:
-    """The checks of 010 §5.2 on an answer written with fact markers.
+    """The checks of 010 §5.2 and 017 §3 on an answer written with markers.
 
     With no facts in the session's record, a reply has nothing it could cite:
     an inventory question answered by a tool that derives no facts, or a
@@ -172,14 +172,18 @@ def answer_problems(answer: str, workspace: Path) -> list[str]:
     the agent invent markers, or spend the turn trying to record a fact (#49).
     So then only the markers it does carry are checked, and the length.
 
-    The record holds every turn's facts, so a follow-up in a session that has
-    any is checked in full, even when it only restates the earlier answer.
+    The record holds every turn's facts and results, so a follow-up in a
+    session that has any is checked in full, even when it only restates the
+    earlier answer, and may quote a result from an earlier turn.
     """
     from .facts import FactLog
-    from .facts.render import MAX_WORDS, render, uncited_numbers
+    from .facts.lookup import locate
+    from .facts.render import MAX_WORDS, check_figures, render
+    from .facts.results import load
 
     facts = FactLog(workspace).facts
-    r = render(answer, facts)
+    results = load(workspace)
+    r = render(answer, facts, results)
     out = []
     if r.unresolved and facts:
         out.append(f"{', '.join(r.unresolved)} name no fact in the record. Cite only "
@@ -188,22 +192,52 @@ def answer_problems(answer: str, workspace: Path) -> list[str]:
         out.append(f"{', '.join(r.unresolved)} name no fact: the record holds no facts "
                    f"for this reply to cite. Remove those markers and any note you "
                    f"wrote for them.")
-    if r.malformed:
-        out.append(f"{', '.join(r.malformed)} look like fact markers but are not in their "
+    fact_forms = [m for m in r.malformed if m.startswith("[F")]
+    result_forms = [m for m in r.malformed if m.startswith("[R")]
+    if fact_forms:
+        out.append(f"{', '.join(fact_forms)} look like fact markers but are not in their "
                    f"form, so no note is printed for them and a reader sees them as written. "
                    f"Write each as [F<n>], or [F<n>, F<m>] for several, naming every fact "
                    f"(no ranges), with nothing else in the brackets; put any words that were "
                    f"inside them in the sentence.")
-    if facts and not r.cited:
+    if result_forms:
+        out.append(f"{', '.join(result_forms)} cite a result without a quote, so no note is "
+                   f"printed for them. Cite the fact that states what you claim, [F<n>]; when "
+                   f"none does, quote the line from that result, [R<n>: \"...\"].")
+    for q in r.quotes:
+        if q.problem:
+            out.append(f"{q.marker} {q.problem}. Quote the line as it is in the result, "
+                       f"whitespace aside, or cite the fact that states it.")
+    for w in r.workings:
+        if w.status == "differs":
+            shown = ", ".join(f"{v:g}" for v in w.values[:3])
+            out.append(f"{w.marker} gives {shown}, not the {w.figure} before it. Correct the "
+                       f"figure or its working.")
+        elif not w.evaluated:
+            out.append(f"{w.marker} cannot be evaluated: {w.status}. Write the working with "
+                       f"fact ids, quoted results and numbers, joined by + - × / and "
+                       f"parentheses, right after the figure it works out.")
+    if facts and not r.cited and not r.good_quotes:
         out.append("It cites no facts. Mark each finding with the facts it rests on, "
                    "as [F<n>].")
     if r.words > MAX_WORDS:
         out.append(f"It is {r.words} words; the limit is {MAX_WORDS}. Cut what does not "
                    f"bear on the cause, what is ruled out, or the next steps.")
-    if facts and (numbers := uncited_numbers(answer, facts)):
-        out.append(f"These figures are in no fact it cites: {', '.join(numbers)}. Cite "
-                   f"the fact that states each, or drop the figure: the notes carry "
-                   f"the exact values.")
+    if facts:
+        flagged: dict[str, object] = {}
+        for f in check_figures(answer, facts, results):
+            if f.passed is None and f.token not in flagged:
+                flagged[f.token] = f
+        if flagged:
+            lines = [f"These figures are in no fact or quote it cites: "
+                     f"{', '.join(flagged)}."]
+            for f in flagged.values():
+                found = locate(f, facts, results)
+                if found is not None:
+                    lines.append(f"- {found.finding()}")
+            lines.append("Cite the fact that states each, quote the line from its result, "
+                         "or drop the figure: the notes carry the exact values.")
+            out.append("\n".join(lines))
     return out
 
 

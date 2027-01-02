@@ -36,11 +36,13 @@ def test_markers_number_in_order_of_first_use():
 
 
 def test_the_evidence_block_names_each_source():
+    """With no saved result or arguments to describe (017 §3.2), a note names the
+    tool, and never the agent's own result number."""
     notes = render(ANSWER, FACTS).text.split("*Evidence*\n")[1].splitlines()
     assert notes == [
-        "[1] ad: last 3 terminations OOMKilled, exit 137 (k8s_get_workload_report)",
-        "[2] ad: memory limit 300Mi, equal to its request (k8s_get_pod_spec)",
-        "[3] the log stops before startup completes (the agent's reading of result 5)",
+        "[1] ad: last 3 terminations OOMKilled, exit 137 (get_workload_report)",
+        "[2] ad: memory limit 300Mi, equal to its request (get_pod_spec)",
+        "[3] the log stops before startup completes (the agent's reading of a tool result)",
     ]
 
 

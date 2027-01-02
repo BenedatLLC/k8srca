@@ -2,25 +2,25 @@
 id: "017"
 title: Quotes from tool results as evidence
 type: change
-status: approved
-measured: false
+status: in progress
+measured: true
 owner: Jeff Fischer
 issue: 87
 plan: plans/017-quotes-as-evidence.md
-built: []
-not_built:
+built:  # on branch 95-quotes-as-evidence, plan step 1 (2027-01-02); not merged
   - quote markers, checked against the result they name
   - the figures check reading times whole, values in other formats, and figures worked out in their sentence
-  - a derivation marker, piloted before it is kept
+  - a derivation marker, evaluated by the host; its sentence for the agent awaits step 2's pilot
   - revision findings that point at the fact or result stating a figure
   - each note's source described in words a reader can check, for facts and quotes
   - secret-looking values masked in the arguments a note prints
   - the skill's and the investigator's lines on quoting
+not_built:
   - constitution A5 amended to count a checked quote as evidence
 waits_on: []
 replaces: []
 related: ["001", "010", "011", "016"]
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 ---
 
 # 017 — Quotes from tool results as evidence
